@@ -1,0 +1,8 @@
+DOJO PWA
+
+Carica tutti i file di questa cartella nella radice di un repository GitHub pubblico, poi abilita Settings > Pages > Deploy from a branch > main > /(root).
+Apri il link HTTPS pubblicato.
+Android: menu Chrome > Installa app / Aggiungi a schermata Home.
+iPhone: Safari > Condividi > Aggiungi alla schermata Home.
+
+I dati del diario sono ancora locali: esportare backup dal Diario.
