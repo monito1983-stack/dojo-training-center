@@ -1,5 +1,1 @@
-DOJO DARK PULSE UPDATE — 02/12/2026
-Carica TUTTI i file di questa cartella nella root del repository GitHub, sostituendo quelli con lo stesso nome.
-Non cancellare i vecchi file: sono innocui.
-La musica parte con il pulsante Avvia musica nella scheda Programma, va in loop e si ferma cambiando scheda.
-Le nuove icone sono referenziate dal manifest con nuovi nomi, ma Android può mantenere la vecchia icona già installata: non disinstallare la PWA senza prima esportare un backup dei dati.
+DOJO Soundtrack Rotation: caricare TUTTI i file nella root del repository GitHub, sostituendo index.html, sw.js e gli altri file esistenti. Non cancellare i dati del browser o disinstallare la PWA. 4 tracce originali, selezione diversa a ogni nuova apertura, avvio manuale (limitazioni autoplay Android), controlli anche in Par Timer, volume ridotto durante timer.
