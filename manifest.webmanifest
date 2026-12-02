@@ -1,7 +1,7 @@
 {
   "name": "DOJO Training Center – IPSC Edition",
   "short_name": "DOJO",
-  "description": "DOJO Training Center: programmi IPSC, diario, Par Timer e Target Wall",
+  "description": "DOJO Training Center: programmi IPSC, diario, Par Timer, Target Wall e Live Randomizer",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
