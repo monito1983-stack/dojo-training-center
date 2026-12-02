@@ -1,8 +1,5 @@
-DOJO PWA
-
-Carica tutti i file di questa cartella nella radice di un repository GitHub pubblico, poi abilita Settings > Pages > Deploy from a branch > main > /(root).
-Apri il link HTTPS pubblicato.
-Android: menu Chrome > Installa app / Aggiungi a schermata Home.
-iPhone: Safari > Condividi > Aggiungi alla schermata Home.
-
-I dati del diario sono ancora locali: esportare backup dal Diario.
+DOJO DARK PULSE UPDATE — 02/12/2026
+Carica TUTTI i file di questa cartella nella root del repository GitHub, sostituendo quelli con lo stesso nome.
+Non cancellare i vecchi file: sono innocui.
+La musica parte con il pulsante Avvia musica nella scheda Programma, va in loop e si ferma cambiando scheda.
+Le nuove icone sono referenziate dal manifest con nuovi nomi, ma Android può mantenere la vecchia icona già installata: non disinstallare la PWA senza prima esportare un backup dei dati.
