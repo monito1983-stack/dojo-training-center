@@ -360,6 +360,14 @@ document.getElementById('drGenerate').onclick=generate;generate();
 @keyframes dw-pop{from{transform:scale(.4);opacity:0}65%{transform:scale(1.09);opacity:1}to{transform:scale(1);opacity:1}}
 @keyframes dw-bounce{from{transform:translateY(-5px)}to{transform:translateY(7px)}}
 @media(prefers-reduced-motion:reduce){#dojoWelcome .dw-content,#dojoWelcome .dw-trophy{animation:none}}
+#dojoWelcome .dw-bonus{max-width:620px;margin:18px auto 0;padding:13px 15px;border:1px solid #00e5ee99;border-radius:14px;background:#0a1634e8;box-shadow:0 0 24px #00e5ee28,inset 0 0 18px #ff38b812}
+#dojoWelcome .dw-bonus-title{font-size:clamp(12px,3vw,16px);font-weight:900;color:#4bf1ff;letter-spacing:.07em}
+#dojoWelcome .dw-bonus-message{font-size:clamp(14px,3.8vw,22px);font-weight:800;margin-top:8px;color:#fff}
+#dojoWelcome .dw-bonus-task{font-size:clamp(13px,3.4vw,18px);font-weight:700;color:#ff80d4;margin-top:7px;line-height:1.35}
+#dojoWelcome .dw-content{max-height:calc(100dvh - 75px);overflow-y:auto}
+#dojoWelcome .dw-trophy{font-size:clamp(35px,10vw,65px)}
+#dojoWelcome .dw-head{font-size:clamp(25px,6.6vw,52px)}
+#dojoWelcome .dw-punch{font-size:clamp(25px,7vw,56px)}
 </style>
 <script>
 (function(){
@@ -367,6 +375,44 @@ document.getElementById('drGenerate').onclick=generate;generate();
     if(document.getElementById('dojoWelcome'))return;
     var root=document.createElement('div');root.id='dojoWelcome';root.setAttribute('role','dialog');root.setAttribute('aria-label','Ben tornato bomber');
     root.innerHTML='<canvas aria-hidden="true"></canvas><button type="button" class="dw-skip" aria-label="Salta animazione">SALTA ✕</button><div class="dw-content"><div class="dw-trophy">🏆</div><div class="dw-eyebrow">DOJO TRAINING CENTER</div><div class="dw-head">BEN TORNATO<br>BOMBER!</div><div class="dw-punch">È ORA DI<br>SFORZARE!</div><div class="dw-footer">TRAIN SMART · STAY SHARP</div></div>';
+    // One daily bonus from a shuffled bag: every dedication appears once before reshuffling.
+    var bonuses=[
+      {name:'CHILETTI',message:'È ora di far del bianco, altrimenti diventi un gabinetto!',task:'10 serie extra a piacere.'},
+      {name:'RONNY',message:'Oggi tocca a Ronny!',task:'10 serie extra a piacere, ma non troppo vicini allo schermo!'},
+      {name:'PRESS',message:'Il brandeggio è tutto!',task:'10 serie extra di brandeggio ampio.'},
+      {name:'BOMBER',message:'Questa è per me!',task:'10 serie extra dell’esercizio Il Presidente, con cambio caricatore.'},
+      {name:'ALEMARCO',message:'Questa è per Alemarco!',task:'10 serie extra: estrazione, un colpo, squat, un colpo dal basso.'},
+      {name:'OGGI STA A CULO',message:'Oggi sta a culo!',task:'10 serie extra: estrazione, passo a destra, cambio caricatore, passo a sinistra. Ripetere dall’altra parte.'},
+      {name:'KAT',message:'Questa è per Kat!',task:'10 serie extra di sparo in movimento. Bastano tre passi. Trovatevi il posto e non distruggete casa!'},
+      {name:'MOCH',message:'Cazzo Moch, fatti vivo!',task:'10 serie extra a piacere.'},
+      {name:'LANDINI',message:'Questa è bruttissima!',task:'10 serie extra: estrazione, 2 colpi mano destra, cambio caricatore, 2 colpi mano destra, cambio mano, 2 colpi mano sinistra, cambio caricatore, 2 colpi mano sinistra.'}
+    ];
+    function todayKey(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+    function shuffleBag(last){
+      var ids=bonuses.map(function(_,i){return i});
+      for(var i=ids.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=ids[i];ids[i]=ids[j];ids[j]=t}
+      if(ids.length>1&&ids[0]===last){var t=ids[0];ids[0]=ids[1];ids[1]=t}
+      return ids;
+    }
+    function dailyBonus(){
+      var key='dojoWelcomeBonusRotationV1',state;
+      try{state=JSON.parse(localStorage.getItem(key)||'null')}catch(e){}
+      if(!state||!Array.isArray(state.bag)||!Array.isArray(state.used)||typeof state.day!=='string')state={day:'',bag:shuffleBag(-1),used:[],last:-1,current:-1};
+      var day=todayKey();
+      if(state.day!==day){
+        if(!state.bag.length){state.bag=shuffleBag(state.last);state.used=[]}
+        state.current=state.bag.shift();state.used.push(state.current);state.last=state.current;state.day=day;
+        try{localStorage.setItem(key,JSON.stringify(state))}catch(e){}
+      }
+      return bonuses[state.current]||bonuses[0];
+    }
+    var bonus=dailyBonus();
+    var bonusBox=document.createElement('div');bonusBox.className='dw-bonus';
+    var bonusTitle=document.createElement('div');bonusTitle.className='dw-bonus-title';bonusTitle.textContent='⚡ SFIDA BONUS DEL GIORNO · '+bonus.name;
+    var bonusMessage=document.createElement('div');bonusMessage.className='dw-bonus-message';bonusMessage.textContent=bonus.message;
+    var bonusTask=document.createElement('div');bonusTask.className='dw-bonus-task';bonusTask.textContent=bonus.task;
+    bonusBox.appendChild(bonusTitle);bonusBox.appendChild(bonusMessage);bonusBox.appendChild(bonusTask);
+    root.querySelector('.dw-content').appendChild(bonusBox);
     document.body.appendChild(root);
     var canvas=root.querySelector('canvas'),ctx=canvas.getContext('2d'),parts=[],raf=0,ended=false,burstTimer;
     var reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -376,7 +422,7 @@ document.getElementById('drGenerate').onclick=generate;generate();
     function finish(){if(ended)return;ended=true;clearInterval(burstTimer);cancelAnimationFrame(raf);root.classList.add('dw-hide');setTimeout(function(){root.remove()},580)}
     root.querySelector('.dw-skip').addEventListener('click',finish);
     if(!reduced&&ctx){resize();burst(innerWidth*.25,innerHeight*.27);burst(innerWidth*.75,innerHeight*.37);draw();burstTimer=setInterval(function(){burst(innerWidth*(.15+Math.random()*.7),innerHeight*(.12+Math.random()*.55))},420);window.addEventListener('resize',resize,{passive:true})}
-    setTimeout(finish,reduced?1200:2500);
+    setTimeout(finish,reduced?6500:7500);
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();
