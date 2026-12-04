@@ -368,6 +368,11 @@ document.getElementById('drGenerate').onclick=generate;generate();
 #dojoWelcome .dw-trophy{font-size:clamp(35px,10vw,65px)}
 #dojoWelcome .dw-head{font-size:clamp(25px,6.6vw,52px)}
 #dojoWelcome .dw-punch{font-size:clamp(25px,7vw,56px)}
+#dojoWelcome [hidden]{display:none!important}
+#dojoWelcome.dw-bonus-phase{background:radial-gradient(ellipse at 50% 35%,#341045 0%,#06182c 60%,#070915 100%)}
+#dojoWelcome.dw-bonus-phase .dw-bonus{width:min(92vw,650px);max-height:calc(100dvh - 60px);overflow-y:auto;padding:clamp(20px,5vw,36px);margin:0;border:2px solid #00e5ee;box-shadow:0 0 42px #00e5ee55,0 0 65px #ff38b833,inset 0 0 30px #ff38b81a}
+#dojoWelcome .dw-bonus-close{display:block;width:100%;margin-top:24px;padding:14px 18px;font-size:17px;font-weight:900;color:white;border:1px solid #ff85d9;border-radius:12px;background:linear-gradient(100deg,#b51681,#5625a0);box-shadow:0 0 22px #ff38b866;cursor:pointer}
+
 </style>
 <script>
 (function(){
@@ -412,7 +417,10 @@ document.getElementById('drGenerate').onclick=generate;generate();
     var bonusMessage=document.createElement('div');bonusMessage.className='dw-bonus-message';bonusMessage.textContent=bonus.message;
     var bonusTask=document.createElement('div');bonusTask.className='dw-bonus-task';bonusTask.textContent=bonus.task;
     bonusBox.appendChild(bonusTitle);bonusBox.appendChild(bonusMessage);bonusBox.appendChild(bonusTask);
-    root.querySelector('.dw-content').appendChild(bonusBox);
+    // The bonus is a second screen, shown only after the welcome fireworks.
+    bonusBox.hidden=true;
+    root.appendChild(bonusBox);
+    var bonusClose=document.createElement('button');bonusClose.type='button';bonusClose.className='dw-bonus-close';bonusClose.textContent='CHIUDI ✕';bonusBox.appendChild(bonusClose);
     document.body.appendChild(root);
     var canvas=root.querySelector('canvas'),ctx=canvas.getContext('2d'),parts=[],raf=0,ended=false,burstTimer;
     var reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -420,9 +428,22 @@ document.getElementById('drGenerate').onclick=generate;generate();
     function burst(x,y){var colors=['#ff49c7','#43edff','#ffd75b','#ffffff','#9d7cff'];for(var i=0;i<65;i++){var a=Math.random()*Math.PI*2,s=1.5+Math.random()*5;parts.push({x:x,y:y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:65+Math.random()*25,max:90,color:colors[Math.floor(Math.random()*colors.length)],size:1.5+Math.random()*3})}}
     function draw(){if(ended)return;ctx.clearRect(0,0,window.innerWidth,window.innerHeight);ctx.globalCompositeOperation='lighter';for(var i=parts.length-1;i>=0;i--){var p=parts[i];p.x+=p.vx;p.y+=p.vy;p.vy+=.035;p.vx*=.991;p.life--;ctx.globalAlpha=Math.max(0,p.life/p.max);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,Math.PI*2);ctx.fill();if(p.life<=0)parts.splice(i,1)}ctx.globalAlpha=1;raf=requestAnimationFrame(draw)}
     function finish(){if(ended)return;ended=true;clearInterval(burstTimer);cancelAnimationFrame(raf);root.classList.add('dw-hide');setTimeout(function(){root.remove()},580)}
-    root.querySelector('.dw-skip').addEventListener('click',finish);
+    var phase='welcome',phaseTimer;
+    function showBonus(){
+      if(phase!=='welcome')return;
+      phase='bonus';
+      clearInterval(burstTimer);cancelAnimationFrame(raf);
+      if(ctx)ctx.clearRect(0,0,window.innerWidth,window.innerHeight);
+      root.querySelector('.dw-content').hidden=true;
+      root.querySelector('.dw-skip').hidden=true;
+      bonusBox.hidden=false;
+      root.classList.add('dw-bonus-phase');
+      bonusClose.focus();
+    }
+    root.querySelector('.dw-skip').addEventListener('click',function(){clearTimeout(phaseTimer);showBonus()});
+    bonusClose.addEventListener('click',finish);
     if(!reduced&&ctx){resize();burst(innerWidth*.25,innerHeight*.27);burst(innerWidth*.75,innerHeight*.37);draw();burstTimer=setInterval(function(){burst(innerWidth*(.15+Math.random()*.7),innerHeight*(.12+Math.random()*.55))},420);window.addEventListener('resize',resize,{passive:true})}
-    setTimeout(finish,reduced?6500:7500);
+    phaseTimer=setTimeout(showBonus,reduced?1200:2500);
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();
