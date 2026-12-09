@@ -55,7 +55,7 @@ def scan(ids, name):
                     found_pages=[]
                     for i,p in enumerate(reader.pages):
                         t=p.extract_text() or ""
-                        if all(token in re.sub(r"\\s+"," ",t).upper() for token in name.upper().split()):
+                        if all(token in re.sub(r"\s+"," ",t).upper() for token in name.upper().split()):
                             found_pages.append(i+1)
                     link.update({"pages":len(reader.pages),"athlete_found":bool(found_pages),"matching_pages":found_pages[:20]})
                     if found_pages:item["status"]="athlete_found"
