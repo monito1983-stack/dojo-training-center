@@ -1,5 +1,7 @@
 name: FITDS Verify research (manual)
 on:
+  push:
+    branches: [fitds-sync-validation]
   workflow_dispatch:
     inputs:
       athlete:
@@ -43,6 +45,15 @@ jobs:
           ARCHIVE_YEAR: ${{ inputs.year }}
           MAX_MATCHES: ${{ inputs.max_matches }}
         run: |
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            for year in 2025 2026; do
+              python scripts/fitds_sync.py --name "Jacopo Ioppolo" --discover-pages 1 --year "$year" --max-matches 2
+              mv fitds-sync-test.json "fitds-sync-test-$year.json"
+              if grep -Eq '"stopped": true|"status": "access_stopped"' "fitds-sync-test-$year.json"; then break; fi
+              sleep 2
+            done
+            exit 0
+          fi
           args=(--name "$ATHLETE" --match-ids "$MATCH_IDS" --discover-pages "$DISCOVER_PAGES" --max-matches "$MAX_MATCHES")
           if [[ -n "$ARCHIVE_YEAR" ]]; then args+=(--year "$ARCHIVE_YEAR"); fi
           python scripts/fitds_sync.py "${args[@]}"
@@ -50,5 +61,5 @@ jobs:
         if: always()
         with:
           name: fitds-sync-test
-          path: fitds-sync-test.json
+          path: fitds-sync-test*.json
           if-no-files-found: warn
