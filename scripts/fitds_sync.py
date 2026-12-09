@@ -163,7 +163,14 @@ def scan(ids, name):
                     link.update({"pages":len(reader.pages),"athlete_found":bool(found_pages),"matching_pages":found_pages[:20]})
                     if found_pages:
                         item["status"]="athlete_found"
-                        link["stage_results"]=extract_metrics(page_texts, name)
+                        stage_results = extract_metrics(page_texts, name)
+                        link["stage_results"] = stage_results
+                        if len(stage_results) > 1:
+                            link["stage_metrics_status"] = "ambiguous_athlete"
+                        elif stage_results:
+                            link["stage_metrics_status"] = stage_results[0]["status"]
+                        else:
+                            link["stage_metrics_status"] = "unavailable"
                 except AccessStopped:
                     raise
                 except Exception as e:
