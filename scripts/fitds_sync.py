@@ -38,6 +38,27 @@ def verify_urls(html, page):
             candidates.append({"label":label,"url":url})
     return list({x["url"]:x for x in candidates}.values())
 
+def discover_archive(page_count):
+    """Discover match IDs from public archive pages; bounded and rate-limited."""
+    ids=set(); diagnostics=[]
+    for page_num in range(1,page_count+1):
+        url=f"{BASE}/front/match/archive?page={page_num}"
+        try:
+            html=get(url,4_000_000).decode("utf-8","replace")
+            patterns=[
+                r'/front/match/(?:ranking|detail|show)/([0-9]+)',
+                r'(?:ranking|match|gara)[/=: ]+([0-9]{3,6})',
+            ]
+            found=set()
+            for pattern in patterns:
+                found.update(int(x) for x in re.findall(pattern,html,re.I))
+            ids.update(found)
+            diagnostics.append({"page":page_num,"match_ids_found":sorted(found),"html_bytes":len(html)})
+        except Exception as e:
+            diagnostics.append({"page":page_num,"error":str(e)[:250]})
+        time.sleep(2)
+    return sorted(ids),diagnostics
+
 def scan(ids, name):
     results=[]
     for match_id in ids:
@@ -70,10 +91,15 @@ def scan(ids, name):
 if __name__=="__main__":
     ap=argparse.ArgumentParser()
     ap.add_argument("--name",default="Jacopo Ioppolo")
-    ap.add_argument("--match-ids",default="1465,1615",help="Explicit match IDs only, max 10")
+    ap.add_argument("--match-ids",default="1465,1615",help="Explicit match IDs, max 10")
+    ap.add_argument("--discover-pages",type=int,default=0,help="Search 1-3 archive pages for match IDs")
     args=ap.parse_args()
     ids=[int(x.strip()) for x in args.match_ids.split(",") if x.strip()]
-    if not ids or len(ids)>10 or any(i<1 for i in ids):ap.error("Supply 1 to 10 valid match IDs")
-    out={"athlete_query":args.name,"mode":"bounded_known_matches_not_archive_search","matches":scan(ids,args.name)}
+    if len(ids)>10 or any(i<1 for i in ids):ap.error("Supply at most 10 valid match IDs")
+    if args.discover_pages<0 or args.discover_pages>3:ap.error("Discovery limited to 3 pages")
+    discovered,diagnostics=discover_archive(args.discover_pages) if args.discover_pages else ([],[])
+    ids=list(dict.fromkeys(discovered+ids))[:10]
+    if not ids:ap.error("No match IDs found")
+    out={"athlete_query":args.name,"mode":"bounded_archive_discovery" if args.discover_pages else "bounded_known_matches","archive_diagnostics":diagnostics,"discovered_ids":discovered,"matches":scan(ids,args.name)}
     Path("fitds-sync-test.json").write_text(json.dumps(out,ensure_ascii=False,indent=2),encoding="utf-8")
     print(json.dumps({"name":args.name,"tested":len(ids),"results":[{"match_id":x["match_id"],"status":x["status"],"links":len(x["verify_links"])} for x in out["matches"]]},ensure_ascii=False,indent=2))
