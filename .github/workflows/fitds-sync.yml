@@ -1,0 +1,36 @@
+name: FITDS Verify research (manual)
+on:
+  workflow_dispatch:
+    inputs:
+      athlete:
+        description: "Athlete full name"
+        required: true
+        default: "Jacopo Ioppolo"
+      match_ids:
+        description: "Known match IDs, comma separated (max 10)"
+        required: true
+        default: "1465,1615"
+permissions:
+  contents: read
+jobs:
+  verify-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PDF parser
+        run: python -m pip install "pypdf>=5,<7"
+      - name: Test public VERIFY links
+        env:
+          ATHLETE: ${{ inputs.athlete }}
+          MATCH_IDS: ${{ inputs.match_ids }}
+        run: python scripts/fitds_sync.py --name "$ATHLETE" --match-ids "$MATCH_IDS"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fitds-sync-test
+          path: fitds-sync-test.json
+          if-no-files-found: warn
