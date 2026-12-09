@@ -90,6 +90,8 @@ def extract_metrics(pages, athlete):
             continue
         peers = [item for item in competitors.values() if item["division"] == division]
         rows = list(competitor["stages"].values())
+        division_stages = {stage_id for peer in peers for stage_id in peer["stages"]}
+        missing = division_stages - competitor["stages"].keys()
         for row in rows:
             stage_id = row["stage"]
             peer_rows = [p["stages"][stage_id]["metrics"] for p in peers
@@ -107,6 +109,9 @@ def extract_metrics(pages, athlete):
             "competitor_number": competitor["competitor_number"],
             "division": division,
             "stages": rows,
+            "status": ("unavailable" if not rows else
+                       "incomplete" if missing or competitor["unparsed_stages"] else "complete"),
+            "missing_stages": sorted(missing),
             "unparsed_stages": sorted(competitor["unparsed_stages"]),
         })
     return results
