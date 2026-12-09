@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#090c12">
 <title>Performance Analytics · DOJO Training Center</title>
 <style>
-:root{color-scheme:dark;--bg:#090c12;--panel:#10151e;--line:#253040;--text:#eef4fd;--muted:#a6b0c1;--cyan:#51f2ef;--pink:#ff62ba;--amber:#ffd982;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+:root{color-scheme:dark;--bg:#090c12;--panel:#10151e;--line:#253040;--text:#eef4fd;--muted:#a6b0c1;--cyan:#00E5F5;--pink:#FF35C8;--violet:#9162FF;--cyan-text:#7ff6ff;--pink-text:#ff91e1;--violet-text:#c6adff;--amber:#ffd982;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 70% 0%,#132432 0,transparent 620px),var(--bg);color:var(--text);font:15px/1.5 system-ui,sans-serif}
 a{color:var(--cyan);text-underline-offset:.2em}button,select{font:inherit}button,select,a{-webkit-tap-highlight-color:transparent}button:focus-visible,select:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--cyan);outline-offset:4px}button{cursor:pointer}
 .shell{max-width:1260px;margin:auto;padding:0 clamp(16px,4vw,48px) 48px}.top{min-height:60px;display:flex;align-items:center;justify-content:space-between;gap:14px;border-bottom:1px solid var(--line);font:700 .72rem var(--mono);letter-spacing:.13em}.brand{color:var(--cyan)}.utility{color:var(--muted);background:none;border:1px solid var(--line);padding:.55rem .7rem;border-radius:4px;min-height:44px;font:inherit;letter-spacing:0}
@@ -19,6 +19,41 @@ a{color:var(--cyan);text-underline-offset:.2em}button,select{font:inherit}button
 .detail{margin-top:16px}.detail-top{display:flex;justify-content:space-between;align-items:start;gap:14px;flex-wrap:wrap}.detail-score{font:800 clamp(1.7rem,5vw,2.55rem) var(--mono);color:var(--cyan);line-height:1}.detail-caption{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}.detail-panels{display:grid;grid-template-columns:minmax(0,1.24fr) minmax(0,1fr);gap:16px}.detail-panels .panel{margin:0 0 16px}.stage-wheel{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.stage-selector{min-width:44px;min-height:44px;background:#141e2b;color:var(--text);border:1px solid var(--line);border-radius:4px;font:600 .8rem var(--mono)}.stage-selector[aria-pressed=true]{color:var(--cyan);border-color:var(--cyan)}.stage-read{border-top:1px solid var(--line);padding-top:10px}.stage-read b{color:var(--cyan)}.stack{height:13px;border-radius:3px;overflow:hidden;background:#29313d;display:flex;margin:14px 0}.stack i{height:100%}.hitlabels{display:flex;gap:14px;flex-wrap:wrap;font:700 .76rem var(--mono)}.split{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:11px}.split div{background:#121a25;padding:8px;border:1px solid var(--line);border-radius:4px;font-size:.73rem;color:var(--muted)}.split b{display:block;color:var(--text);font:700 .88rem var(--mono)}
 .tableview{overflow:auto;max-width:100%;margin-top:12px}table{border-collapse:collapse;min-width:720px;width:100%;font-size:.78rem;font-variant-numeric:tabular-nums}th,td{padding:9px 7px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--muted);font-weight:600}th:first-child,td:first-child,th:last-child,td:last-child{text-align:left}tr.active td{background:#142c34}.tableview a{font-size:.75rem}.empty{padding:18px 0;color:var(--muted)}
 #intro{position:fixed;inset:0;z-index:5;display:grid;place-items:center;isolation:isolate;background:#06090e;text-align:center;padding:20px}#intro[hidden]{display:none}#rain{position:absolute;inset:0;width:100%;height:100%;z-index:-1;opacity:.72}.intro-title{font:900 clamp(1.6rem,6vw,5rem)/1.07 var(--mono);letter-spacing:.03em;text-shadow:0 0 23px #51f2efa0;color:var(--cyan);max-width:15ch;min-height:3em}.intro-actions{position:absolute;right:20px;bottom:max(20px,env(safe-area-inset-bottom));display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.intro-actions button{background:#101820;border-color:#516273}.glitch{animation:glitch 170ms ease-out}@keyframes glitch{25%{text-shadow:-4px 1px var(--pink),4px -1px var(--cyan);transform:translateX(4px)}70%{transform:translateX(-2px);opacity:.85}}
+
+/* Neon accents are reserved for indicators and large type. Text uses lighter tints. */
+body{background:radial-gradient(ellipse at 9% 0%,#24112c 0,transparent 510px),radial-gradient(ellipse at 96% 5%,#1b1738 0,transparent 570px),#090c12}
+.top{border-image:linear-gradient(90deg,#ff35c88c,#9162ff62,#00e5f549) 1}
+.brand{color:var(--pink-text)}
+.eyebrow{color:var(--violet-text)}
+.hero h1{text-shadow:0 0 34px #9162ff2d}
+.hero h1 span{color:var(--pink-text);text-shadow:0 0 26px #ff35c84d}
+a{color:var(--cyan-text)}
+:where(button,select,a,[tabindex]):focus-visible{outline:2px solid var(--cyan-text);outline-offset:4px}
+.totals{border-color:#503662;background:linear-gradient(115deg,#161424,#141020 56%,#101924)}
+.totals div:nth-child(1){box-shadow:inset 0 2px var(--pink)}.totals div:nth-child(1) b{color:var(--pink-text)}
+.totals div:nth-child(2){box-shadow:inset 0 2px var(--violet)}.totals div:nth-child(2) b{color:var(--violet-text)}
+.totals div:nth-child(3){box-shadow:inset 0 2px var(--cyan)}.totals div:nth-child(3) b{color:var(--cyan-text)}
+.filters label:first-child select{border-color:#77519c}.filters label:last-child select{border-color:#9c4a86}
+.filters select:hover{background:#211929}
+.panel{background:linear-gradient(145deg,#191426,#10151e 75%);border-color:#3a304c;box-shadow:0 5px 22px #08080d42}
+.layout>.panel:first-child,.detail-top{box-shadow:inset 0 1px #ff35c88a,0 5px 22px #08080d42}
+.layout>.panel:last-child,.detail-panels>.panel:last-child{box-shadow:inset 0 1px #9162ff8a}
+.detail-panels>.panel:first-child{box-shadow:inset 0 1px #00e5f575}
+.panel h2{color:#f6eeff}.layout>.panel:first-child h2{color:#ffc7ed}.layout>.panel:last-child h2,.detail-panels>.panel:last-child h2{color:#e1d3ff}
+.match[aria-pressed=true]{border-color:#e96ec6;background:#351c36;box-shadow:inset 3px 0 var(--pink)}
+.match b,.detail-score{color:var(--pink-text)}.detail-score{text-shadow:0 0 22px #ff35c845}
+.pill{color:var(--violet-text);background:#292042}
+.stage-selector[aria-pressed=true]{border-color:var(--violet);color:#e8dcff;background:#2c2046;box-shadow:inset 0 -2px var(--violet)}
+tr.active td{background:#271c3c}.split div{border-color:#4c3b66}
+.legend span::before{background:var(--key);border-radius:1px}
+.chart-key{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:8px;color:var(--muted);font-size:.73rem}
+.chart-key span::before{display:inline-block;width:15px;margin-right:5px;text-align:center;color:#e5d7ff}
+.chart-key span:nth-child(1)::before{content:'●';color:var(--pink-text)}
+.chart-key span:nth-child(2)::before{content:'━';color:var(--violet-text)}
+.chart-key span:nth-child(3)::before{content:'┄';color:var(--cyan-text)}
+#intro{background:radial-gradient(ellipse at 25% 35%,#240e28,#06090e 70%)}
+.intro-title{color:#fbeaff;text-shadow:-2px 0 14px #00e5f5b0,2px 0 16px #ff35c8b0}
+@keyframes glitch{25%{text-shadow:-4px 1px #ff35c8,4px -1px #00e5f5,0 0 25px #9162ff;transform:translateX(4px)}70%{text-shadow:4px 1px #ff35c8,-4px -1px #00e5f5;transform:translateX(-2px);opacity:.88}}
 @media(max-width:720px){.layout,.detail-panels{grid-template-columns:1fr}.match-list{max-height:230px}.filters label{flex:1 1 120px}.top{letter-spacing:.05em}}@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
@@ -30,11 +65,11 @@ a{color:var(--cyan);text-underline-offset:.2em}button,select{font:inherit}button
 </div>
 <main class="shell" id="dashboard">
 <header class="top"><span class="brand">DOJO TRAINING CENTER</span><button class="utility" id="intro-setting" aria-pressed="true">Intro attiva</button></header>
-<section class="hero"><span class="eyebrow">FITDS · 2025—2026</span><h1>Performance<br>Analytics</h1><p><strong id="athlete"></strong> · Gare confermate nell’archivio FITDS</p></section>
+<section class="hero"><span class="eyebrow">FITDS · 2025—2026</span><h1>Performance<br><span>Analytics</span></h1><p><strong id="athlete"></strong> · Gare confermate nell’archivio FITDS</p></section>
 <div class="totals" aria-label="Copertura dati"><div><b id="match-count"></b><span>gare confermate</span></div><div><b id="stage-count"></b><span>stage estratti</span></div><div><b id="official-count"></b><span>benchmark ufficiali</span></div></div>
 <div class="filters"><label>Stagione<select id="year"><option value="">Tutte le stagioni</option></select></label><label>Divisione<select id="division"><option value="">Tutte le divisioni</option></select></label></div>
 <section class="layout">
- <section class="panel"><h2>Progressione</h2><p class="note">Benchmark ponderato in ordine cronologico. Ogni linea segue una singola divisione.</p><svg id="graph" role="group" aria-label="Grafico interattivo della progressione" viewBox="0 0 600 250"></svg><div class="legend" id="legend"></div><div id="trend"></div></section>
+ <section class="panel"><h2>Progressione</h2><p class="note">Benchmark ponderato in ordine cronologico. Ogni linea segue una singola divisione.</p><svg id="graph" role="group" aria-label="Grafico interattivo della progressione" viewBox="0 0 600 250"></svg><div class="legend" id="legend" aria-label="Colori delle divisioni"></div><div class="chart-key" aria-label="Simboli del grafico"><span>Risultato gara</span><span>Andamento nella divisione</span><span>Benchmark 100%</span></div><div id="trend"></div></section>
  <section class="panel"><h2>Gare</h2><p class="note" id="coverage"></p><div class="match-list" id="match-list"></div></section>
 </section>
 <section class="detail" id="detail" aria-label="Dettaglio gara">
@@ -52,7 +87,7 @@ const fmt=(n,d=2)=>Number.isFinite(n)?n.toLocaleString('it-IT',{minimumFractionD
 const pct=n=>Number.isFinite(n)?fmt(n)+'%':'—';
 const dateLabel=s=>s?new Intl.DateTimeFormat('it-IT',{dateStyle:'medium',timeZone:'UTC'}).format(new Date(s+'T00:00:00Z')):'Data non verificata';
 const divisions={SO:'Standard Optics',PO:'Production Optics',OP:'Optics'};
-const colors={SO:'#51f2ef',PO:'#ff62ba',OP:'#b7a3ff'};
+const colors={SO:'#00E5F5',PO:'#FF35C8',OP:'#9162FF'};
 const isNum=Number.isFinite;
 const stageClass=s=>{
  const points=s.official?.maxPoints;
@@ -116,7 +151,7 @@ function drawChart(list){
  const y=m=>205-170*(m.score-floor)/(100-floor);
  for(let i=0;i<5;i++){
   const ordinate=35+i*42.5;
-  graph.append(svg('line',{x1:47,x2:570,y1:ordinate,y2:ordinate,stroke:'#293648'}));
+  graph.append(svg('line',{x1:47,x2:570,y1:ordinate,y2:ordinate,stroke:i===0?'#00E5F5':'#3e354e','stroke-opacity':i===0?.52:1,'stroke-dasharray':i===0?'5 5':'none'}));
   graph.append(svg('text',{x:39,y:ordinate+4,'text-anchor':'end',fill:'#a6b0c1','font-size':13},fmt(100-(100-floor)*i/4,0)+'%'));
  }
  const axisDates=[dated[0],dated.at(-1)];
@@ -181,9 +216,10 @@ function drawDetail(){
  const hits=totals.reduce((a,b)=>a+b,0);
  for(let i=0;i<3;i++){
   const count=m.stages.filter(s=>isNum(s.metrics[hitKeys[i]])).length;
-  const color=['#51f2ef','#b7a3ff','#ff62ba'][i];
+  const color=['#00E5F5','#9162FF','#FF35C8'][i];
+  const labelColor=['#7ff6ff','#c6adff','#ff91e1'][i];
   const segment=add('i',null,bars);segment.style.width=(hits?100*totals[i]/hits:0)+'%';segment.style.background=color;
-  add('span',['Alpha','Charlie','Delta'][i]+' '+(count?totals[i]:'—')+(count<m.stages.length?'*':''),labels).style.color=color;
+  add('span',['Alpha','Charlie','Delta'][i]+' '+(count?totals[i]:'—')+(count<m.stages.length?'*':''),labels).style.color=labelColor;
  }
  if(m.stages.some(s=>hitKeys.some(k=>!isNum(s.metrics[k]))))add('span','* Somma parziale',labels,'muted');
  const classes=byId('classes');classes.replaceChildren();
@@ -250,7 +286,7 @@ if(introOn&&!reduced.matches){
    const elapsed=now-introStart;if(elapsed>=3000){stopIntro();return;}
    if(now-lastPaint>=32){
     pen.fillStyle='#06090e24';pen.fillRect(0,0,canvas.width,canvas.height);pen.font='15px monospace';
-    cols.forEach((v,i)=>{pen.fillStyle=i%4===0?'#ff62ba':'#51f2ef';pen.fillText(String.fromCharCode(0x30a0+Math.random()*90),i*18,v);cols[i]=v>canvas.height+35?Math.random()*-100:v+17;});
+    cols.forEach((v,i)=>{pen.fillStyle=(i%4===0||i%4===3)?'#FF35C8':'#00E5F5';pen.fillText(String.fromCharCode(0x30a0+Math.random()*90),i*18,v);cols[i]=v>canvas.height+35?Math.random()*-100:v+17;});
     title.textContent=message.slice(0,Math.min(message.length,Math.floor(elapsed/90)));
     if(elapsed>2450)title.classList.add('glitch');
     lastPaint=now;
