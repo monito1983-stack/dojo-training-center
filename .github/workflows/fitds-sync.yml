@@ -11,7 +11,7 @@ on:
         required: false
         default: ""
       discover_pages:
-        description: "Archive pages to inspect (0-3)"
+        description: "Archive pages to inspect (0-3, or 0-20 with year)"
         required: true
         default: "2"
       year:
