@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#090c12">
+<title>Performance Analytics · DOJO Training Center</title>
+<style>
+:root{color-scheme:dark;--bg:#090c12;--panel:#10151e;--line:#253040;--text:#eef4fd;--muted:#a6b0c1;--cyan:#00E5F5;--pink:#FF35C8;--violet:#9162FF;--cyan-text:#7ff6ff;--pink-text:#ff91e1;--violet-text:#c6adff;--amber:#ffd982;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 70% 0%,#132432 0,transparent 620px),var(--bg);color:var(--text);font:15px/1.5 system-ui,sans-serif}
+a{color:var(--cyan);text-underline-offset:.2em}button,select{font:inherit}button,select,a{-webkit-tap-highlight-color:transparent}button:focus-visible,select:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--cyan);outline-offset:4px}button{cursor:pointer}
+.shell{max-width:1260px;margin:auto;padding:0 clamp(16px,4vw,48px) 48px}.top{min-height:60px;display:flex;align-items:center;justify-content:space-between;gap:14px;border-bottom:1px solid var(--line);font:700 .72rem var(--mono);letter-spacing:.13em}.brand{color:var(--cyan)}.utility{color:var(--muted);background:none;border:1px solid var(--line);padding:.55rem .7rem;border-radius:4px;min-height:44px;font:inherit;letter-spacing:0}
+.hero{padding:clamp(28px,6vw,74px) 0 24px}.eyebrow{font:700 .72rem var(--mono);letter-spacing:.16em;color:var(--pink)}h1,h2,h3,p{margin:0}h1{font-size:clamp(2.15rem,6.6vw,5.25rem);line-height:.98;letter-spacing:-.068em;margin:12px 0 16px}.hero p{color:var(--muted)}.hero strong{color:var(--text)}
+.totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--line);background:#101720;margin:0 0 22px}.totals div{padding:clamp(11px,3vw,23px);border-left:1px solid var(--line)}.totals div:first-child{border-left:0}.totals b{display:block;color:var(--cyan);font:800 clamp(1.2rem,4vw,2rem) var(--mono)}.totals span{font-size:.77rem;color:var(--muted)}
+.filters{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}.filters label{font-size:.75rem;color:var(--muted);display:grid;gap:5px;flex:0 1 190px}.filters select{padding:9px 34px 9px 12px;min-height:44px;border:1px solid var(--line);color:var(--text);background:#121b26;border-radius:5px;max-width:100%}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(270px,.42fr);gap:16px}.panel{min-width:0;background:linear-gradient(145deg,#131a25,var(--panel));border:1px solid var(--line);border-radius:8px;padding:clamp(14px,3vw,24px);margin-bottom:16px}.layout>.panel{margin:0}h2{font-size:clamp(1.22rem,2.4vw,1.58rem);letter-spacing:-.025em}h3{font-size:.98rem}.note{font-size:.82rem;color:var(--muted);margin:7px 0 0}.mono{font-family:var(--mono)}.accent{color:var(--cyan)}.pink{color:var(--pink)}.muted{color:var(--muted)}.pill{display:inline-block;font:600 .69rem var(--mono);color:var(--cyan);padding:.35rem .5rem;background:#153035;border-radius:4px}.pill.observed{color:var(--amber);background:#382e20}.pill.none{color:var(--muted);background:#27303b}
+#graph{width:100%;height:clamp(210px,37vw,300px);display:block;margin:10px 0}.legend{display:flex;gap:8px 18px;flex-wrap:wrap;color:var(--muted);font-size:.73rem}.legend span::before{content:"";display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:50%;background:var(--key)}.trendline{color:var(--muted);font-size:.78rem;margin-top:8px}
+.match-list{display:grid;gap:6px;margin-top:12px;max-height:335px;overflow:auto;scrollbar-color:#3a5369 #10151e;padding:3px}.match{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 8px;width:100%;text-align:left;color:var(--text);padding:10px;background:#0d141e;border:1px solid #222e3d;border-radius:5px;min-height:54px}.match[aria-pressed=true]{border-color:var(--cyan);background:#122831}.match small{color:var(--muted);font-size:.72rem}.match strong{font-size:.81rem;line-height:1.28;display:block}.match b{font:700 .78rem var(--mono);color:var(--cyan)}
+.detail{margin-top:16px}.detail-top{display:flex;justify-content:space-between;align-items:start;gap:14px;flex-wrap:wrap}.detail-score{font:800 clamp(1.7rem,5vw,2.55rem) var(--mono);color:var(--cyan);line-height:1}.detail-caption{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}.detail-panels{display:grid;grid-template-columns:minmax(0,1.24fr) minmax(0,1fr);gap:16px}.detail-panels .panel{margin:0 0 16px}.stage-wheel{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.stage-selector{min-width:44px;min-height:44px;background:#141e2b;color:var(--text);border:1px solid var(--line);border-radius:4px;font:600 .8rem var(--mono)}.stage-selector[aria-pressed=true]{color:var(--cyan);border-color:var(--cyan)}.stage-read{border-top:1px solid var(--line);padding-top:10px}.stage-read b{color:var(--cyan)}.stack{height:13px;border-radius:3px;overflow:hidden;background:#29313d;display:flex;margin:14px 0}.stack i{height:100%}.hitlabels{display:flex;gap:14px;flex-wrap:wrap;font:700 .76rem var(--mono)}.split{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:11px}.split div{background:#121a25;padding:8px;border:1px solid var(--line);border-radius:4px;font-size:.73rem;color:var(--muted)}.split b{display:block;color:var(--text);font:700 .88rem var(--mono)}
+.tableview{overflow:auto;max-width:100%;margin-top:12px}table{border-collapse:collapse;min-width:720px;width:100%;font-size:.78rem;font-variant-numeric:tabular-nums}th,td{padding:9px 7px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--muted);font-weight:600}th:first-child,td:first-child,th:last-child,td:last-child{text-align:left}tr.active td{background:#142c34}.tableview a{font-size:.75rem}.empty{padding:18px 0;color:var(--muted)}
+#intro{position:fixed;inset:0;z-index:5;display:grid;place-items:center;isolation:isolate;background:#06090e;text-align:center;padding:20px}#intro[hidden]{display:none}#rain{position:absolute;inset:0;width:100%;height:100%;z-index:-1;opacity:.72}.intro-title{font:900 clamp(1.6rem,6vw,5rem)/1.07 var(--mono);letter-spacing:.03em;text-shadow:0 0 23px #51f2efa0;color:var(--cyan);max-width:15ch;min-height:3em}.intro-actions{position:absolute;right:20px;bottom:max(20px,env(safe-area-inset-bottom));display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.intro-actions button{background:#101820;border-color:#516273}.glitch{animation:glitch 170ms ease-out}@keyframes glitch{25%{text-shadow:-4px 1px var(--pink),4px -1px var(--cyan);transform:translateX(4px)}70%{transform:translateX(-2px);opacity:.85}}
+
+/* Neon accents are reserved for indicators and large type. Text uses lighter tints. */
+body{background:radial-gradient(ellipse at 9% 0%,#24112c 0,transparent 510px),radial-gradient(ellipse at 96% 5%,#1b1738 0,transparent 570px),#090c12}
+.top{border-image:linear-gradient(90deg,#ff35c88c,#9162ff62,#00e5f549) 1}
+.brand{color:var(--pink-text)}
+.eyebrow{color:var(--violet-text)}
+.hero h1{text-shadow:0 0 34px #9162ff2d}
+.hero h1 span{color:var(--pink-text);text-shadow:0 0 26px #ff35c84d}
+a{color:var(--cyan-text)}
+:where(button,select,a,[tabindex]):focus-visible{outline:2px solid var(--cyan-text);outline-offset:4px}
+.totals{border-color:#503662;background:linear-gradient(115deg,#161424,#141020 56%,#101924)}
+.totals div:nth-child(1){box-shadow:inset 0 2px var(--pink)}.totals div:nth-child(1) b{color:var(--pink-text)}
+.totals div:nth-child(2){box-shadow:inset 0 2px var(--violet)}.totals div:nth-child(2) b{color:var(--violet-text)}
+.totals div:nth-child(3){box-shadow:inset 0 2px var(--cyan)}.totals div:nth-child(3) b{color:var(--cyan-text)}
+.filters label:first-child select{border-color:#77519c}.filters label:last-child select{border-color:#9c4a86}
+.filters select:hover{background:#211929}
+.panel{background:linear-gradient(145deg,#191426,#10151e 75%);border-color:#3a304c;box-shadow:0 5px 22px #08080d42}
+.layout>.panel:first-child,.detail-top{box-shadow:inset 0 1px #ff35c88a,0 5px 22px #08080d42}
+.layout>.panel:last-child,.detail-panels>.panel:last-child{box-shadow:inset 0 1px #9162ff8a}
+.detail-panels>.panel:first-child{box-shadow:inset 0 1px #00e5f575}
+.panel h2{color:#f6eeff}.layout>.panel:first-child h2{color:#ffc7ed}.layout>.panel:last-child h2,.detail-panels>.panel:last-child h2{color:#e1d3ff}
+.match[aria-pressed=true]{border-color:#e96ec6;background:#351c36;box-shadow:inset 3px 0 var(--pink)}
+.match b,.detail-score{color:var(--pink-text)}.detail-score{text-shadow:0 0 22px #ff35c845}
+.pill{color:var(--violet-text);background:#292042}
+.stage-selector[aria-pressed=true]{border-color:var(--violet);color:#e8dcff;background:#2c2046;box-shadow:inset 0 -2px var(--violet)}
+tr.active td{background:#271c3c}.split div{border-color:#4c3b66}
+.legend span::before{background:var(--key);border-radius:1px}
+.chart-key{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:8px;color:var(--muted);font-size:.73rem}
+.chart-key span::before{display:inline-block;width:15px;margin-right:5px;text-align:center;color:#e5d7ff}
+.chart-key span:nth-child(1)::before{content:'●';color:var(--pink-text)}
+.chart-key span:nth-child(2)::before{content:'━';color:var(--violet-text)}
+.chart-key span:nth-child(3)::before{content:'┄';color:var(--cyan-text)}
+#intro{background:radial-gradient(ellipse at 25% 35%,#240e28,#06090e 70%)}
+.intro-title{color:#fbeaff;text-shadow:-2px 0 14px #00e5f5b0,2px 0 16px #ff35c8b0}
+@keyframes glitch{25%{text-shadow:-4px 1px #ff35c8,4px -1px #00e5f5,0 0 25px #9162ff;transform:translateX(4px)}70%{text-shadow:4px 1px #ff35c8,-4px -1px #00e5f5;transform:translateX(-2px);opacity:.88}}
+@media(max-width:720px){.layout,.detail-panels{grid-template-columns:1fr}.match-list{max-height:230px}.filters label{flex:1 1 120px}.top{letter-spacing:.05em}}@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div id="intro" hidden role="dialog" aria-modal="true" aria-label="Introduzione DOJO">
+  <canvas id="rain" aria-hidden="true"></canvas>
+  <div class="intro-title" id="intro-title" aria-hidden="true"></div>
+  <div class="intro-actions"><button class="utility" id="skip-intro">Salta intro</button><button class="utility" id="disable-intro">Disattiva intro</button></div>
+</div>
+<main class="shell" id="dashboard">
+<header class="top"><span class="brand">DOJO TRAINING CENTER</span><button class="utility" id="intro-setting" aria-pressed="true">Intro attiva</button></header>
+<section class="hero"><span class="eyebrow">FITDS · BETA 2025—2026</span><h1>Performance<br><span>Analytics</span></h1><p><strong id="athlete"></strong> · Gare confermate nei Verify · date di gara o di stampa del report</p></section>
+<section class="panel" aria-labelledby="sync-title">
+<h2 id="sync-title">Sincronizza FITDS</h2>
+<p class="note">Cerca per nome e cognome nei Verify pubblici 2025–2026. La ricerca usa l’indice condiviso delle gare già acquisite.</p>
+<form id="sync-form" class="filters" style="margin-top:12px">
+<label for="sync-name" style="flex:1 1 200px">Nome e cognome<input id="sync-name" name="name" autocomplete="name" maxlength="100" required style="width:100%;min-height:44px;background:#121b26;border:1px solid #9863a3;border-radius:5px;padding:8px 12px;color:#eef4fd;font:inherit;font-size:1rem"></label>
+<button id="sync-submit" type="submit" class="utility" style="align-self:end;color:#ff91e1">SINCRONIZZA FITDS</button>
+</form>
+<p id="sync-status" class="note" role="status" aria-live="polite"></p>
+<p id="sync-coverage" class="note"></p>
+<p class="note">La corrispondenza usa il nome completo. In caso di omonimia, verifica il Verify e la divisione.</p>
+</section>
+<div class="totals" aria-label="Copertura dati"><div><b id="match-count"></b><span>gare confermate</span></div><div><b id="stage-count"></b><span>stage estratti</span></div><div><b id="official-count"></b><span>benchmark ufficiali</span></div></div>
+<div class="filters"><label>Stagione<select id="year"><option value="">Tutte le stagioni</option></select></label><label>Divisione<select id="division"><option value="">Tutte le divisioni</option></select></label></div>
+<section class="layout">
+ <section class="panel"><h2>Progressione</h2><p class="note">Benchmark ponderato in ordine cronologico. Ogni linea segue una singola divisione.</p><svg id="graph" role="group" aria-label="Grafico interattivo della progressione" viewBox="0 0 600 250"></svg><div class="legend" id="legend" aria-label="Colori delle divisioni"></div><div class="chart-key" aria-label="Simboli del grafico"><span>Risultato gara</span><span>Andamento nella divisione</span><span>Benchmark 100%</span></div><div id="trend"></div></section>
+ <section class="panel"><h2>Gare</h2><p class="note" id="coverage"></p><div class="match-list" id="match-list"></div></section>
+</section>
+<section class="detail" id="detail" aria-label="Dettaglio gara">
+ <section class="panel detail-top"><div><h2 id="match-title"></h2><div class="detail-caption" id="match-meta"></div></div><div><div class="detail-score" id="match-score"></div><div class="note" id="match-score-label"></div></div></section>
+ <div class="detail-panels"><section class="panel"><h2>Stage-by-stage</h2><p class="note" id="extremes"></p><div class="stage-wheel" id="stages"></div><p class="stage-read" id="stage-read" aria-live="polite"></p></section>
+ <section class="panel"><h2>Distribuzione colpi</h2><div class="stack" id="hit-bars" aria-hidden="true"></div><div class="hitlabels" id="hit-labels"></div><h3 style="margin-top:18px">Short · Medium · Long</h3><div class="split" id="classes"></div><p class="note" id="class-note"></p></section></div>
+ <section class="panel"><h2>Dettaglio stage</h2><p class="note">Punti e penalità come riportati nel Verify. Il trattino indica un dato assente.</p><div tabindex="0" role="region" aria-label="Tabella scorrevole dei risultati" class="tableview"><table><thead><tr><th>Stage</th><th>Tempo</th><th>Punti</th><th>HF</th><th>A</th><th>C</th><th>D</th><th>MI</th><th>NS</th><th>PE</th><th>Ded.</th><th>OT</th><th>Fonte</th></tr></thead><tbody id="stage-table"></tbody></table></div></section>
+</section>
+</main>
+<script type="application/json" id="dataset">{"athlete_query":"","coverage":[],"confirmed_verify":[]}</script>
+<script>
+'use strict';
+const byId=id=>document.getElementById(id);
+const fmt=(n,d=2)=>Number.isFinite(n)?n.toLocaleString('it-IT',{minimumFractionDigits:d,maximumFractionDigits:d}):'—';
+const pct=n=>Number.isFinite(n)?fmt(n)+'%':'—';
+const dateLabel=s=>s?new Intl.DateTimeFormat('it-IT',{dateStyle:'medium',timeZone:'UTC'}).format(new Date(s+'T00:00:00Z')):'Data non verificata';
+const divisions={SO:'Standard Optics',PO:'Production Optics',OP:'Optics'};
+const colors={SO:'#00E5F5',PO:'#FF35C8',OP:'#9162FF'};
+const isNum=Number.isFinite;
+const stageClass=s=>{
+ const points=s.official?.maxPoints;
+ if(!Number.isInteger(points)||points<5||points>160||points%5) return null;
+ return points<=60?'Short':points<=120?'Medium':'Long';
+};
+function normalize(report){
+ if(!report||!Array.isArray(report.confirmed_verify)) throw new TypeError('Report FITDS non valido');
+ return report.confirmed_verify.flatMap(match=>{
+  const [entry]=match.stage_results||[];
+  if(!entry||match.stage_results.length!==1) return [];
+  const stages=entry.stages.map(s=>{
+   const official=s.official;
+   const observed=s.verify_benchmark?.percent;
+   const ratio=official?.bestHf>0&&isNum(s.metrics.hit_factor)?(isNum(official.officialPoints)&&official.maxPoints>0?100*official.officialPoints/official.maxPoints:100*s.metrics.hit_factor/official.bestHf):null;
+   return {...s,ratio:ratio??observed??null,category:stageClass(s),source:ratio===null?'observed':'official'};
+  });
+  const comparable=entry.status==='complete'&&stages.length>0;
+  const allOfficial=comparable&&stages.every(s=>s.source==='official'&&s.official?.maxPoints>0&&isNum(s.official.officialPoints)&&isNum(s.ratio));
+  const score=allOfficial?100*stages.reduce((sum,s)=>sum+s.official.officialPoints,0)/stages.reduce((sum,s)=>sum+s.official.maxPoints,0):null;
+  const observed=stages.filter(s=>isNum(s.verify_benchmark?.percent));
+  const unweighted=observed.length?observed.reduce((sum,s)=>sum+s.verify_benchmark.percent,0)/observed.length:null;
+  return [{...match,entry,stages,score,unweighted,division:entry.division}];
+ }).sort((a,b)=>(a.date||a.year+'-99').localeCompare(b.date||b.year+'-99')||a.match_id-b.match_id);
+}
+let dataset=JSON.parse(byId('dataset').textContent), matches=normalize(dataset), active=null, activeStage=null;
+function add(tag, text, part, css){
+ const el=document.createElement(tag);if(text!=null)el.textContent=text;if(css)el.className=css;if(part)part.append(el);return el;
+}
+function setupFilters(){
+ for(const id of ['year','division']) {
+  const box=byId(id);while(box.options.length>1)box.remove(1);
+  [...new Set(matches.map(m=>String(m[id])))].sort().forEach(value=>{
+   const option=add('option',divisions[value]||value,box);option.value=value;
+  });
+  box.value='';
+ }
+ byId('athlete').textContent=dataset.athlete_query||'Atleta FITDS';
+ byId('match-count').textContent=matches.length;
+ byId('stage-count').textContent=matches.reduce((n,m)=>n+m.stages.length,0);
+ byId('official-count').textContent=matches.filter(m=>isNum(m.score)).length;
+ const noVerify=(dataset.coverage||[]).reduce((n,y)=>n+(y.without_verify_link?.length||0),0);
+ byId('coverage').textContent=noVerify?noVerify+' gare dell’archivio senza Verify pubblico.':'Seleziona una gara per aprirne gli stage.';
+}
+function filtered(){
+ return matches.filter(m=>(!byId('year').value||String(m.year)===byId('year').value)&&(!byId('division').value||m.division===byId('division').value));
+}
+function selectMatch(match){active=match;activeStage=match?.stages[0]?.stage??null;draw();}
+function svg(name,attrs={},content){
+ const e=document.createElementNS('http://www.w3.org/2000/svg',name);
+ Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,v));if(content)e.textContent=content;return e;
+}
+function drawChart(list){
+ const graph=byId('graph'), legend=byId('legend'),trend=byId('trend');
+ graph.replaceChildren();legend.replaceChildren();trend.replaceChildren();
+ const dated=list.filter(m=>m.date&&isNum(m.score));
+ if(!dated.length){graph.append(svg('text',{x:300,y:120,'text-anchor':'middle',fill:'#a6b0c1'},'Nessun benchmark ponderato con data verificata'));return;}
+ const floor=Math.max(0,Math.floor((Math.min(...dated.map(m=>m.score))-5)/10)*10);
+ const times=dated.map(m=>Date.parse(m.date)), min=Math.min(...times), max=Math.max(...times);
+ const x=m=>min===max?310:50+520*(Date.parse(m.date)-min)/(max-min);
+ const y=m=>205-170*(m.score-floor)/(100-floor);
+ for(let i=0;i<5;i++){
+  const ordinate=35+i*42.5;
+  graph.append(svg('line',{x1:47,x2:570,y1:ordinate,y2:ordinate,stroke:i===0?'#00E5F5':'#3e354e','stroke-opacity':i===0?.52:1,'stroke-dasharray':i===0?'5 5':'none'}));
+  graph.append(svg('text',{x:39,y:ordinate+4,'text-anchor':'end',fill:'#a6b0c1','font-size':13},fmt(100-(100-floor)*i/4,0)+'%'));
+ }
+ const axisDates=[dated[0],dated.at(-1)];
+ if(axisDates[0]!==axisDates[1]) for(const [index,m] of axisDates.entries()){
+  graph.append(svg('text',{x:x(m),y:232,'text-anchor':index?'end':'start',fill:'#a6b0c1','font-size':13},dateLabel(m.date)));
+ }
+ for(const code of [...new Set(dated.map(m=>m.division))]){
+  const series=dated.filter(m=>m.division===code), color=colors[code]||'#fff';
+  add('span',divisions[code]||code,legend).style.setProperty('--key',color);
+  graph.append(svg('polyline',{points:series.map(m=>x(m)+','+y(m)).join(' '),fill:'none',stroke:color,'stroke-width':2,'vector-effect':'non-scaling-stroke'}));
+  for(const m of series){
+   const circle=svg('circle',{cx:x(m),cy:y(m),r:m===active?8:6,fill:color,stroke:'#10151e','stroke-width':2});
+   const target=svg('circle',{cx:x(m),cy:y(m),r:15,fill:'transparent',tabindex:0,role:'button','aria-label':dateLabel(m.date)+', '+pct(m.score)+', '+(divisions[code]||code)});
+   target.style.cursor='pointer';
+   target.append(svg('title',{},(m.title||'Gara '+m.match_id)+' · '+pct(m.score)));
+   target.onclick=()=>selectMatch(m);
+   target.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();selectMatch(m);}};
+   graph.append(circle,target);
+  }
+  const first=series[0],last=series.at(-1);
+  add('p',series.length<2?(divisions[code]||code)+' · un solo dato confrontabile.':
+   (divisions[code]||code)+' · '+series.length+' gare, '+pct(first.score)+' → '+pct(last.score)+' ('+fmt(last.score-first.score)+' punti percentuali). Variazione descrittiva tra gare diverse.',trend,'trendline');
+ }
+}
+function drawStage(){
+ const stage=active.stages.find(s=>s.stage===activeStage);
+ if(!stage){byId('stage-read').textContent='Nessun dato stage disponibile.';return;}
+ const m=stage.metrics;
+ byId('stage-read').textContent='Stage '+stage.stage+' · '+fmt(m.time_seconds)+' s · '+fmt(m.hit_factor,4)+' HF · '+fmt(m.points,0)+' punti · '+pct(stage.ratio)+(stage.source==='official'?' ufficiale':' dal Verify');
+ for(const b of byId('stages').children)b.setAttribute('aria-pressed',String(b.dataset.stage===stage.stage));
+ for(const tr of byId('stage-table').children)tr.classList.toggle('active',tr.dataset.stage===stage.stage);
+}
+function drawDetail(){
+ const m=active;
+ byId('detail').hidden=!m;if(!m)return;
+ byId('match-title').textContent=m.title||'Gara FITDS '+m.match_id;
+ const meta=byId('match-meta');meta.replaceChildren();
+ add('span',dateLabel(m.date)+' · '+(divisions[m.division]||m.division),meta,'note');
+ if(m.verify_url?.startsWith('https://mare2.fitds.it/'))add('a','Verify PDF',meta).href=m.verify_url+(m.verify_pages?.[0]?'#page='+m.verify_pages[0]:'');
+ if(m.ranking_url?.startsWith('https://mare2.fitds.it/'))add('a','Classifica FITDS',meta).href=m.ranking_url;
+ add('span',m.entry.status==='complete'?'Stage completi':'Estrazione incompleta',meta,'pill');
+ byId('match-score').textContent=pct(m.score);
+ byId('match-score-label').textContent=isNum(m.score)?'Benchmark 100 · ufficiale e ponderato':
+  isNum(m.unweighted)?'Ponderato non disponibile · media stage Verify '+pct(m.unweighted)+' (non ponderata)':'Benchmark non disponibile';
+ const official=m.stages.filter(s=>s.source==='official'&&isNum(s.ratio));
+ const observed=m.stages.filter(s=>s.source==='observed'&&isNum(s.ratio));
+ const comparable=official.length===m.stages.length?official:observed.length===m.stages.length?observed:[];
+ const ordered=[...comparable].sort((a,b)=>b.ratio-a.ratio);
+ byId('extremes').textContent=ordered.length>1?'Migliore S'+ordered[0].stage+' · '+pct(ordered[0].ratio)+'  |  Peggiore S'+ordered.at(-1).stage+' · '+pct(ordered.at(-1).ratio)+(official.length===m.stages.length?' · ufficiale':' · Verify'):'Confronto omogeneo non disponibile.';
+ const stageList=byId('stages'),table=byId('stage-table');stageList.replaceChildren();table.replaceChildren();
+ for(const s of m.stages){
+  const button=add('button','S'+s.stage,stageList,'stage-selector');button.type='button';button.dataset.stage=s.stage;button.onclick=()=>{activeStage=s.stage;drawStage();};
+  const row=add('tr',null,table);row.dataset.stage=s.stage;
+  const v=s.metrics,p=v.penalties||{};
+  [s.stage,fmt(v.time_seconds)+' s',fmt(v.points,0),fmt(v.hit_factor,4),...['alpha','charlie','delta'].map(k=>fmt(v[k],0)),...['miss','no_shoot','procedural','deduction','overtime'].map(k=>fmt(p[k],0))].forEach(t=>add('td',t,row));
+  const td=add('td',null,row);
+  if(s.official?.source?.startsWith('https://mare2.fitds.it/'))add('a','Stage ufficiale',td).href=s.official.source;
+  else add('span',isNum(s.ratio)?'Verify · osservato':'Non disponibile',td,'muted');
+ }
+ const bars=byId('hit-bars'), labels=byId('hit-labels');bars.replaceChildren();labels.replaceChildren();
+ const hitKeys=['alpha','charlie','delta'], totals=hitKeys.map(k=>m.stages.filter(s=>isNum(s.metrics[k])).reduce((n,s)=>n+s.metrics[k],0));
+ const hits=totals.reduce((a,b)=>a+b,0);
+ for(let i=0;i<3;i++){
+  const count=m.stages.filter(s=>isNum(s.metrics[hitKeys[i]])).length;
+  const color=['#00E5F5','#9162FF','#FF35C8'][i];
+  const labelColor=['#7ff6ff','#c6adff','#ff91e1'][i];
+  const segment=add('i',null,bars);segment.style.width=(hits?100*totals[i]/hits:0)+'%';segment.style.background=color;
+  add('span',['Alpha','Charlie','Delta'][i]+' '+(count?totals[i]:'—')+(count<m.stages.length?'*':''),labels).style.color=labelColor;
+ }
+ if(m.stages.some(s=>hitKeys.some(k=>!isNum(s.metrics[k]))))add('span','* Somma parziale',labels,'muted');
+ const classes=byId('classes');classes.replaceChildren();
+ for(const kind of ['Short','Medium','Long']){
+  const rows=m.stages.filter(s=>s.category===kind&&s.source==='official'&&isNum(s.ratio));
+  const w=rows.reduce((n,s)=>n+s.official.maxPoints,0);
+  const c=add('div',kind+' · '+rows.length,classes);
+  add('b',w?pct(rows.reduce((n,s)=>n+s.ratio*s.official.maxPoints,0)/w):'—',c);
+ }
+ byId('class-note').textContent='Fasce ricavate dai punti massimi ufficiali (5 punti per colpo a segno). Stage non classificabili: '+m.stages.filter(s=>!s.category).length+'.';
+ drawStage();
+}
+function draw(){
+ const list=filtered();
+ if(!list.includes(active)){active=list.at(-1)||null;activeStage=active?.stages[0]?.stage??null;}
+ drawChart(list);
+ const choices=byId('match-list');choices.replaceChildren();
+ if(!list.length)add('p','Nessuna gara per questi filtri.',choices,'empty');
+ for(const m of [...list].reverse()){
+  const b=add('button',null,choices,'match');b.type='button';b.setAttribute('aria-pressed',String(m===active));b.onclick=()=>selectMatch(m);
+  const label=add('span',null,b);
+  add('strong',m.title||'Gara FITDS '+m.match_id,label);
+  add('small',dateLabel(m.date)+' · '+(divisions[m.division]||m.division)+(isNum(m.score)?' · ufficiale':' · Verify'),label);
+  add('b',pct(m.score),b);
+ }
+ drawDetail();
+}
+byId('year').onchange=draw;byId('division').onchange=draw;
+// Import seam for a future FITDS Sync response. The page itself remains offline.
+function loadFITDSReport(report){matches=normalize(report);dataset=report;active=null;setupFilters();draw();}
+window.loadFITDSReport=loadFITDSReport;
+setupFilters();draw();
+const coverageText=rows=>rows.map(y=>y.year+' · '+y.checked+'/'+y.archive_gare+' gare con Verify letti · '+y.without_verify_link.length+' senza link · '+y.unresolved_requests.length+' da completare').join(' | ');
+fetch('/api/coverage').then(r=>r.ok?r.json():Promise.reject()).then(r=>{
+ byId('sync-coverage').textContent=coverageText(r.coverage);
+}).catch(()=>{byId('sync-coverage').textContent='Copertura al momento non disponibile.';});
+let searchSequence=0;
+byId('sync-form').onsubmit=async event=>{
+ event.preventDefault();
+ const name=byId('sync-name').value.trim();
+ const sequence=++searchSequence;
+ byId('sync-submit').disabled=true;
+ byId('sync-status').textContent='Ricerca nel catalogo FITDS…';
+ loadFITDSReport({athlete_query:name,coverage:[],confirmed_verify:[]});
+ try{
+  const response=await fetch('/api/search',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name}),signal:AbortSignal.timeout(15000)});
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error);
+  if(sequence!==searchSequence)return;
+  loadFITDSReport(data);
+  byId('sync-coverage').textContent=coverageText(data.coverage);
+  const count=data.confirmed_verify.length;
+  const partial=data.coverage.some(y=>y.unresolved_requests.length);
+  const ambiguous=data.ambiguous_matches.length;
+  byId('sync-status').textContent=(count?count+' gare confermate.':'Nessuna corrispondenza nei Verify indicizzati.')+
+    (partial?' Copertura parziale.':'')+(ambiguous?' '+ambiguous+' gare con omonimia nel Verify escluse.':'');
+ }catch(e){if(sequence===searchSequence)byId('sync-status').textContent=e.name==='TimeoutError'?'Ricerca scaduta. Riprova.':e.message;}
+ finally{if(sequence===searchSequence)byId('sync-submit').disabled=false;}
+};
+let introOn=true, frame=0, introStart=0, lastPaint=0, priorFocus=null;
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+try{introOn=localStorage.getItem('dojo.analytics.intro')!=='off';}catch{}
+function setting(){
+ byId('intro-setting').textContent=reduced.matches?'Intro ridotta':introOn?'Intro attiva':'Intro disattivata';
+ byId('intro-setting').setAttribute('aria-pressed',String(introOn&&!reduced.matches));
+}
+function setIntro(value){
+ introOn=value;
+ try{localStorage.setItem('dojo.analytics.intro',value?'on':'off');}catch{}
+ setting();
+}
+function stopIntro(){
+ cancelAnimationFrame(frame); byId('intro').hidden=true;byId('dashboard').inert=false;
+ if(priorFocus instanceof HTMLElement)priorFocus.focus(); priorFocus=null;
+}
+byId('intro-setting').onclick=()=>setIntro(!introOn);
+byId('skip-intro').onclick=stopIntro;
+byId('disable-intro').onclick=()=>{setIntro(false);stopIntro();};
+byId('intro').onclick=e=>{if(!e.target.closest('button'))stopIntro();};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!byId('intro').hidden)stopIntro();});
+reduced.addEventListener('change',()=>{if(reduced.matches&&!byId('intro').hidden)stopIntro();setting();});
+setting();
+if(introOn&&!reduced.matches){
+ const overlay=byId('intro'),canvas=byId('rain'),pen=canvas.getContext('2d'),title=byId('intro-title'),message='EMBRACE THE COMPETITION';
+ if(pen){
+  priorFocus=document.activeElement;overlay.hidden=false;byId('dashboard').inert=true;byId('skip-intro').focus();
+  canvas.width=Math.min(innerWidth,960);canvas.height=Math.min(innerHeight,900);
+  const cols=Array.from({length:Math.ceil(canvas.width/18)},()=>Math.random()*canvas.height);
+  function paint(now){
+   if(!introStart)introStart=now;
+   const elapsed=now-introStart;if(elapsed>=3000){stopIntro();return;}
+   if(now-lastPaint>=32){
+    pen.fillStyle='#06090e24';pen.fillRect(0,0,canvas.width,canvas.height);pen.font='15px monospace';
+    cols.forEach((v,i)=>{pen.fillStyle=(i%4===0||i%4===3)?'#FF35C8':'#00E5F5';pen.fillText(String.fromCharCode(0x30a0+Math.random()*90),i*18,v);cols[i]=v>canvas.height+35?Math.random()*-100:v+17;});
+    title.textContent=message.slice(0,Math.min(message.length,Math.floor(elapsed/90)));
+    if(elapsed>2450)title.classList.add('glitch');
+    lastPaint=now;
+   }
+   frame=requestAnimationFrame(paint);
+  }
+  frame=requestAnimationFrame(paint);
+ }
+}
+</script>
+</body>
+</html>
