@@ -54,6 +54,14 @@ def discover_archive(page_count):
                 if match:
                     found.add(int(match.group(1)))
                     candidate_links.append({"href":href,"label":label[:100]})
+            # FITDS archive rows are clickable <tr data-href=".../front/match/details/ID">.
+            # These are not <a> anchors and were missed by the previous parser.
+            detail_urls=re.findall(r'<tr\\b[^>]*\\bdata-href\\s*=\\s*["\\\']([^"\\\']+)["\\\']',html,re.I)
+            for detail_url in detail_urls:
+                target=urlparse(urljoin(url,detail_url))
+                if target.hostname!="mare2.fitds.it": continue
+                m=re.fullmatch(r"/front/match/details/(\\d+)/?",target.path)
+                if m: found.add(int(m.group(1)))
             ids.update(found)
             sample_links=[{"href":href[:250],"label":label[:90]} for href,label in parser.links[:35]]
             ranking_mentions=re.findall(r".{0,90}(?:ranking|/match/|verify|gara).{0,130}",html,re.I)[:15]
@@ -67,7 +75,7 @@ def discover_archive(page_count):
             action_samples=re.findall(r"<[^>]{0,400}(?:onclick|data-id|data-href|data-url|window.location)[^>]{0,400}>",html,re.I)[:25]
             script_sources=re.findall(r"<script[^>]+src=[\\\"']([^\\\"']+)",html,re.I)[:20]
             diagnostics.append({"page":page_num,"match_ids_found":sorted(found),
-                                "ranking_anchors":candidate_links[:20],
+                                "ranking_anchors":candidate_links[:20],"detail_row_count":len(detail_urls),
                                 "anchor_count":len(parser.links),"html_bytes":len(html),
                                 "sample_links":sample_links,"ranking_mentions":ranking_mentions,
                                 "table_samples":table_samples,"action_samples":action_samples,
