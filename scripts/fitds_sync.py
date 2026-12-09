@@ -8,7 +8,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urljoin, urlparse
 from urllib.request import Request, urlopen
 from pypdf import PdfReader
-from fitds_verify_metrics import extract_metrics
+from fitds_verify_metrics import extract_metrics, name_key
 
 BASE = "https://mare2.fitds.it"
 last_request = None
@@ -38,6 +38,44 @@ class MatchRows(HTMLParser):
         if tag != "tr": return
         href=props.get("data-href")
         if href: self.urls.append(href)
+
+class RankingNames(HTMLParser):
+    """Match name columns in public ranking tables, without inferring absences."""
+    def __init__(self, athlete):
+        super().__init__()
+        self.athlete = name_key(athlete)
+        self.columns = None
+        self.row = None
+        self.cell = None
+        self.found = False
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "table":
+            self.columns = None
+        elif tag == "tr":
+            self.row = []
+        elif tag in ("td", "th") and self.row is not None:
+            self.cell = []
+
+    def handle_data(self, data):
+        if self.cell is not None:
+            self.cell.append(data)
+
+    def handle_endtag(self, tag):
+        if tag in ("td", "th") and self.cell is not None and self.row is not None:
+            self.row.append(" ".join("".join(self.cell).casefold().split()))
+            self.cell = None
+        elif tag == "tr" and self.row is not None:
+            if "nome" in self.row and "cognome" in self.row:
+                self.columns = (self.row.index("nome"), self.row.index("cognome"))
+            elif self.columns and len(self.row) > max(self.columns):
+                name = " ".join(self.row[index] for index in self.columns)
+                self.found |= name_key(name) == self.athlete
+            self.row = None
+            self.cell = None
+        elif tag == "table":
+            self.columns = None
+
 
 def get(url, max_bytes=15_000_000):
     if urlparse(url).hostname != "mare2.fitds.it": raise ValueError("Unexpected host")
@@ -147,6 +185,10 @@ def scan(ids, name):
             html=get(page,3_000_000)
             links=verify_urls(html,page)
             item["verify_links"]=links
+            if not links:
+                ranking = RankingNames(name)
+                ranking.feed(html.decode("utf-8", "replace"))
+                item["athlete_in_ranking"] = ranking.found
             item["status"]="no_verify_link" if not links else "verify_link_found"
             item["uninspected_links"] = max(0, len(links) - 3)
             for link in links[:3]:
