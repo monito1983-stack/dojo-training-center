@@ -5,7 +5,7 @@ from urllib.error import HTTPError
 from html.parser import HTMLParser
 from io import BytesIO
 from pathlib import Path
-from urllib.parse import urljoin, urlparse
+from urllib.parse import parse_qs, urljoin, urlparse
 from urllib.request import Request, urlopen
 from pypdf import PdfReader
 
@@ -29,10 +29,12 @@ class Links(HTMLParser):
 
 class MatchRows(HTMLParser):
     def __init__(self):
-        super().__init__(); self.urls=[]
+        super().__init__(); self.urls=[]; self.next_page=None
     def handle_starttag(self, tag, attrs):
-        if tag.lower() != "tr": return
         props=dict(attrs)
+        if tag == "a" and "next" in (props.get("rel") or "").split():
+            self.next_page = props.get("href")
+        if tag != "tr": return
         href=props.get("data-href")
         if href: self.urls.append(href)
 
@@ -66,10 +68,12 @@ def verify_urls(html, page):
 def discover_archive(page_count, year=None):
     """Extract IDs from public ranking anchors and clickable detail rows."""
     diagnostics=[]
+    url=f"{BASE}/front/match/archive?page=1"
+    if year is not None:
+        url += f"&search_year={year}"
+    seen_urls=set()
     for page_num in range(1,page_count+1):
-        url=f"{BASE}/front/match/archive?page={page_num}"
-        if year is not None:
-            url += f"&search_year={year}"
+        seen_urls.add(url)
         try:
             html=get(url,4_000_000).decode("utf-8","replace")
             parser=Links(); parser.feed(html)
@@ -108,12 +112,26 @@ def discover_archive(page_count, year=None):
                                 "sample_links":sample_links,"ranking_mentions":ranking_mentions,
                                 "table_samples":table_samples,"action_samples":action_samples,
                                 "script_sources":script_sources,
-                                "discovery_note":"Only exact ranking anchors and match detail rows accepted"})
+                                "discovery_note":"Only exact ranking anchors and match detail rows accepted",
+                                "has_next":bool(row_parser.next_page)})
+            if not row_parser.next_page:
+                break
+            next_url=urljoin(url,row_parser.next_page)
+            target=urlparse(next_url)
+            params=parse_qs(target.query)
+            if (target.scheme != "https" or target.netloc != "mare2.fitds.it"
+                    or target.path != "/front/match/archive" or next_url in seen_urls
+                    or params.get("page") != [str(page_num + 1)]
+                    or (year is not None and params.get("search_year") != [str(year)])):
+                diagnostics[-1]["error"]="Unexpected next archive page"
+                break
+            url=next_url
         except AccessStopped as e:
             diagnostics.append({"page":page_num,"year":year,"error":str(e),"stopped":True})
             break
         except Exception as e:
             diagnostics.append({"page":page_num,"year":year,"error":str(e)[:250]})
+            break
     return list(dict.fromkeys(match_id for page in diagnostics for match_id in page.get("match_ids_found", []))),diagnostics
 
 def scan(ids, name):
@@ -170,11 +188,13 @@ if __name__=="__main__":
     if not 1 <= args.max_matches <= 10: ap.error("Match limit must be 1-10")
     ids=[int(x.strip()) for x in args.match_ids.split(",") if x.strip()]
     if len(ids)>10 or any(i<1 for i in ids):ap.error("Supply at most 10 valid match IDs")
-    if args.discover_pages<0 or args.discover_pages>3:ap.error("Discovery limited to 3 pages")
+    page_limit = 20 if args.year is not None else 3
+    if not 0 <= args.discover_pages <= page_limit:
+        ap.error(f"Discovery limited to {page_limit} pages")
     discovered,diagnostics=discover_archive(args.discover_pages, args.year) if args.discover_pages else ([],[])
     candidates=list(dict.fromkeys(ids+discovered))
     ids=candidates[:args.max_matches]
     if not ids and not args.discover_pages:ap.error("Provide match IDs or discover pages")
-    out={"athlete_query":args.name,"mode":"bounded_archive_discovery" if args.discover_pages else "bounded_known_matches","archive_diagnostics":diagnostics,"discovered_ids":discovered,"archive_year":args.year,"candidate_count":len(candidates),"match_limit":args.max_matches,"matches":scan(ids,args.name) if ids and not any(d.get("stopped") for d in diagnostics) else []}
+    out={"athlete_query":args.name,"mode":"bounded_archive_discovery" if args.discover_pages else "bounded_known_matches","archive_diagnostics":diagnostics,"discovered_ids":discovered,"archive_year":args.year,"archive_complete":bool(diagnostics) and not any(d.get("error") for d in diagnostics) and diagnostics[-1].get("has_next") is False,"candidate_count":len(candidates),"match_limit":args.max_matches,"matches":scan(ids,args.name) if ids and not any(d.get("stopped") for d in diagnostics) else []}
     Path("fitds-sync-test.json").write_text(json.dumps(out,ensure_ascii=False,indent=2),encoding="utf-8")
     print(json.dumps({"name":args.name,"discovered_ids":discovered,"archive_diagnostics":diagnostics,"tested":len(out["matches"]),"results":[{"match_id":x["match_id"],"status":x["status"],"links":len(x["verify_links"])} for x in out["matches"]]},ensure_ascii=False,indent=2))
