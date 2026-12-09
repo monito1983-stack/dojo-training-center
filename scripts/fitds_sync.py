@@ -57,10 +57,21 @@ def discover_archive(page_count):
             ids.update(found)
             sample_links=[{"href":href[:250],"label":label[:90]} for href,label in parser.links[:35]]
             ranking_mentions=re.findall(r".{0,90}(?:ranking|/match/|verify|gara).{0,130}",html,re.I)[:15]
+            # Inspect table structure and inline navigation without dumping the entire page.
+            table_blocks=re.findall(r"<table\\b[^>]*>.*?</table>",html,re.I|re.S)
+            table_samples=[]
+            for block in table_blocks[:3]:
+                rows=re.findall(r"<tr\\b[^>]*>.*?</tr>",block,re.I|re.S)
+                table_samples.append({"rows":len(rows),
+                                      "first_rows":[re.sub(r"\\s+"," ",row)[:1400] for row in rows[:3]]})
+            action_samples=re.findall(r"<[^>]{0,400}(?:onclick|data-id|data-href|data-url|window.location)[^>]{0,400}>",html,re.I)[:25]
+            script_sources=re.findall(r"<script[^>]+src=[\\\"']([^\\\"']+)",html,re.I)[:20]
             diagnostics.append({"page":page_num,"match_ids_found":sorted(found),
                                 "ranking_anchors":candidate_links[:20],
                                 "anchor_count":len(parser.links),"html_bytes":len(html),
                                 "sample_links":sample_links,"ranking_mentions":ranking_mentions,
+                                "table_samples":table_samples,"action_samples":action_samples,
+                                "script_sources":script_sources,
                                 "discovery_note":"Only exact ranking anchors accepted; no text-number guessing"})
         except Exception as e:
             diagnostics.append({"page":page_num,"error":str(e)[:250]})
