@@ -50,14 +50,17 @@ def discover_archive(page_count):
             for href,label in parser.links:
                 target=urlparse(urljoin(url,href))
                 if target.hostname!="mare2.fitds.it": continue
-                match=re.fullmatch(r"/front/match/ranking/(\\d+)(?:/)?",target.path)
+                match=re.fullmatch(r"/front/match/ranking/(\d+)(?:/)?",target.path)
                 if match:
                     found.add(int(match.group(1)))
                     candidate_links.append({"href":href,"label":label[:100]})
             ids.update(found)
+            sample_links=[{"href":href[:250],"label":label[:90]} for href,label in parser.links[:35]]
+            ranking_mentions=re.findall(r".{0,90}(?:ranking|/match/|verify|gara).{0,130}",html,re.I)[:15]
             diagnostics.append({"page":page_num,"match_ids_found":sorted(found),
                                 "ranking_anchors":candidate_links[:20],
                                 "anchor_count":len(parser.links),"html_bytes":len(html),
+                                "sample_links":sample_links,"ranking_mentions":ranking_mentions,
                                 "discovery_note":"Only exact ranking anchors accepted; no text-number guessing"})
         except Exception as e:
             diagnostics.append({"page":page_num,"error":str(e)[:250]})
