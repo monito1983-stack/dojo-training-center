@@ -20,6 +20,15 @@ class Links(HTMLParser):
         if tag=="a" and self.a is not None:
             self.links.append((self.a,self.label.strip())); self.a=None
 
+class MatchRows(HTMLParser):
+    def __init__(self):
+        super().__init__(); self.urls=[]
+    def handle_starttag(self, tag, attrs):
+        if tag.lower() != "tr": return
+        props=dict(attrs)
+        href=props.get("data-href")
+        if href: self.urls.append(href)
+
 def get(url, max_bytes=15_000_000):
     if urlparse(url).hostname != "mare2.fitds.it": raise ValueError("Unexpected host")
     req=Request(url,headers={"User-Agent":"DOJO-FITDS-Research/0.1 (public documents, manual bounded test)","Accept":"text/html,application/pdf"})
@@ -56,12 +65,14 @@ def discover_archive(page_count):
                     candidate_links.append({"href":href,"label":label[:100]})
             # FITDS archive rows are clickable <tr data-href=".../front/match/details/ID">.
             # These are not <a> anchors and were missed by the previous parser.
-            detail_urls=re.findall(r'<tr\\b[^>]*\\bdata-href\\s*=\\s*["\\\']([^"\\\']+)["\\\']',html,re.I)
+            row_parser=MatchRows(); row_parser.feed(html)
+            detail_urls=row_parser.urls
             for detail_url in detail_urls:
                 target=urlparse(urljoin(url,detail_url))
                 if target.hostname!="mare2.fitds.it": continue
-                m=re.fullmatch(r"/front/match/details/(\\d+)/?",target.path)
-                if m: found.add(int(m.group(1)))
+                parts=target.path.strip("/").split("/")
+                if len(parts)==4 and parts[:3]==["front","match","details"] and parts[3].isdigit():
+                    found.add(int(parts[3]))
             ids.update(found)
             sample_links=[{"href":href[:250],"label":label[:90]} for href,label in parser.links[:35]]
             ranking_mentions=re.findall(r".{0,90}(?:ranking|/match/|verify|gara).{0,130}",html,re.I)[:15]
