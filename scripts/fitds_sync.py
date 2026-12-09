@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Bounded public FITDS VERIFY discovery proof of concept. No login, no bulk crawling."""
 import argparse, json, re, time
+from urllib.error import HTTPError
 from html.parser import HTMLParser
 from io import BytesIO
 from pathlib import Path
@@ -9,6 +10,12 @@ from urllib.request import Request, urlopen
 from pypdf import PdfReader
 
 BASE = "https://mare2.fitds.it"
+last_request = None
+
+
+class AccessStopped(Exception):
+    """Stop the run when the portal declines further requests."""
+
 class Links(HTMLParser):
     def __init__(self):
         super().__init__(); self.links=[]; self.a=None
@@ -31,11 +38,20 @@ class MatchRows(HTMLParser):
 
 def get(url, max_bytes=15_000_000):
     if urlparse(url).hostname != "mare2.fitds.it": raise ValueError("Unexpected host")
+    global last_request
+    if last_request is not None:
+        time.sleep(max(0, 2 - (time.monotonic() - last_request)))
+    last_request = time.monotonic()
     req=Request(url,headers={"User-Agent":"DOJO-FITDS-Research/0.1 (public documents, manual bounded test)","Accept":"text/html,application/pdf"})
-    with urlopen(req,timeout=25) as res:
-        data=res.read(max_bytes+1)
-        if len(data)>max_bytes: raise ValueError("Response exceeds size limit")
-        return data
+    try:
+        with urlopen(req,timeout=25) as res:
+            data=res.read(max_bytes+1)
+            if len(data)>max_bytes: raise ValueError("Response exceeds size limit")
+            return data
+    except HTTPError as exc:
+        if exc.code in (401, 403, 429):
+            raise AccessStopped(f"Portal returned HTTP {exc.code}; stopped requests") from exc
+        raise
 
 def verify_urls(html, page):
     parser=Links(); parser.feed(html.decode("utf-8","replace"))
@@ -43,15 +59,17 @@ def verify_urls(html, page):
     for href,label in parser.links:
         url=urljoin(page,href)
         if urlparse(url).hostname!="mare2.fitds.it":continue
-        if "verify" in label.lower() or ("/uploads/gare/" in url and url.lower().endswith(".pdf")):
+        if re.search(r"\bverify\b", label, re.I) and urlparse(url).path.lower().endswith(".pdf"):
             candidates.append({"label":label,"url":url})
     return list({x["url"]:x for x in candidates}.values())
 
-def discover_archive(page_count):
-    """Extract IDs ONLY from actual archive anchors pointing to match ranking pages."""
-    ids=set(); diagnostics=[]
+def discover_archive(page_count, year=None):
+    """Extract IDs from public ranking anchors and clickable detail rows."""
+    diagnostics=[]
     for page_num in range(1,page_count+1):
         url=f"{BASE}/front/match/archive?page={page_num}"
+        if year is not None:
+            url += f"&search_year={year}"
         try:
             html=get(url,4_000_000).decode("utf-8","replace")
             parser=Links(); parser.feed(html)
@@ -73,7 +91,6 @@ def discover_archive(page_count):
                 parts=target.path.strip("/").split("/")
                 if len(parts)==4 and parts[:3]==["front","match","details"] and parts[3].isdigit():
                     found.add(int(parts[3]))
-            ids.update(found)
             sample_links=[{"href":href[:250],"label":label[:90]} for href,label in parser.links[:35]]
             ranking_mentions=re.findall(r".{0,90}(?:ranking|/match/|verify|gara).{0,130}",html,re.I)[:15]
             # Inspect table structure and inline navigation without dumping the entire page.
@@ -85,20 +102,25 @@ def discover_archive(page_count):
                                       "first_rows":[re.sub(r"\\s+"," ",row)[:1400] for row in rows[:3]]})
             action_samples=re.findall(r"<[^>]{0,400}(?:onclick|data-id|data-href|data-url|window.location)[^>]{0,400}>",html,re.I)[:25]
             script_sources=re.findall(r"<script[^>]+src=[\\\"']([^\\\"']+)",html,re.I)[:20]
-            diagnostics.append({"page":page_num,"match_ids_found":sorted(found),
+            diagnostics.append({"page":page_num,"year":year,"match_ids_found":sorted(found),
                                 "ranking_anchors":candidate_links[:20],"detail_row_count":len(detail_urls),
                                 "anchor_count":len(parser.links),"html_bytes":len(html),
                                 "sample_links":sample_links,"ranking_mentions":ranking_mentions,
                                 "table_samples":table_samples,"action_samples":action_samples,
                                 "script_sources":script_sources,
-                                "discovery_note":"Only exact ranking anchors accepted; no text-number guessing"})
+                                "discovery_note":"Only exact ranking anchors and match detail rows accepted"})
+        except AccessStopped as e:
+            diagnostics.append({"page":page_num,"year":year,"error":str(e),"stopped":True})
+            break
         except Exception as e:
-            diagnostics.append({"page":page_num,"error":str(e)[:250]})
-        time.sleep(2)
-    return sorted(ids),diagnostics
+            diagnostics.append({"page":page_num,"year":year,"error":str(e)[:250]})
+    return list(dict.fromkeys(match_id for page in diagnostics for match_id in page.get("match_ids_found", []))),diagnostics
 
 def scan(ids, name):
     results=[]
+    tokens = name.casefold().split()
+    name_patterns = [r"(?<!\w)" + r"(?:\s*,\s*|\s+)".join(map(re.escape, order)) + r"(?!\w)"
+                     for order in (tokens, tokens[::-1])]
     for match_id in ids:
         page=f"{BASE}/front/match/ranking/{match_id}"
         item={"match_id":match_id,"page":page,"verify_links":[],"status":"unknown"}
@@ -107,6 +129,7 @@ def scan(ids, name):
             links=verify_urls(html,page)
             item["verify_links"]=links
             item["status"]="no_verify_link" if not links else "verify_link_found"
+            item["uninspected_links"] = max(0, len(links) - 3)
             for link in links[:3]:
                 try:
                     pdf=get(link["url"])
@@ -114,16 +137,24 @@ def scan(ids, name):
                     found_pages=[]
                     for i,p in enumerate(reader.pages):
                         t=p.extract_text() or ""
-                        if all(token in re.sub(r"\s+"," ",t).upper() for token in name.upper().split()):
+                        if any(re.search(pattern, t.casefold()) for pattern in name_patterns):
                             found_pages.append(i+1)
                     link.update({"pages":len(reader.pages),"athlete_found":bool(found_pages),"matching_pages":found_pages[:20]})
                     if found_pages:item["status"]="athlete_found"
+                except AccessStopped:
+                    raise
                 except Exception as e:
                     link["error"]=str(e)[:250]
+            if links and item["status"] != "athlete_found":
+                incomplete = item["uninspected_links"] or any("error" in link for link in links)
+                item["status"] = "verify_incomplete" if incomplete else "athlete_not_found"
+        except AccessStopped as e:
+            item.update(status="access_stopped", error=str(e))
+            results.append(item)
+            break
         except Exception as e:
             item["status"]="request_error";item["error"]=str(e)[:250]
         results.append(item)
-        time.sleep(2)
     return results
 
 if __name__=="__main__":
@@ -131,13 +162,19 @@ if __name__=="__main__":
     ap.add_argument("--name",default="Jacopo Ioppolo")
     ap.add_argument("--match-ids",default="",help="Optional known match IDs, max 10; leave blank for discovery-only")
     ap.add_argument("--discover-pages",type=int,default=0,help="Search 1-3 archive pages for match IDs")
+    ap.add_argument("--year", type=int, help="Filter discovery using the archive year field")
+    ap.add_argument("--max-matches", type=int, default=10, help="Maximum rankings to inspect (1-10)")
     args=ap.parse_args()
+    if len(args.name.split()) < 2: ap.error("Provide at least a first and last name")
+    if args.year is not None and not 1990 <= args.year <= 2099: ap.error("Invalid archive year")
+    if not 1 <= args.max_matches <= 10: ap.error("Match limit must be 1-10")
     ids=[int(x.strip()) for x in args.match_ids.split(",") if x.strip()]
     if len(ids)>10 or any(i<1 for i in ids):ap.error("Supply at most 10 valid match IDs")
     if args.discover_pages<0 or args.discover_pages>3:ap.error("Discovery limited to 3 pages")
-    discovered,diagnostics=discover_archive(args.discover_pages) if args.discover_pages else ([],[])
-    ids=list(dict.fromkeys(discovered+ids))[:10]
+    discovered,diagnostics=discover_archive(args.discover_pages, args.year) if args.discover_pages else ([],[])
+    candidates=list(dict.fromkeys(ids+discovered))
+    ids=candidates[:args.max_matches]
     if not ids and not args.discover_pages:ap.error("Provide match IDs or discover pages")
-    out={"athlete_query":args.name,"mode":"bounded_archive_discovery" if args.discover_pages else "bounded_known_matches","archive_diagnostics":diagnostics,"discovered_ids":discovered,"matches":scan(ids,args.name) if ids else []}
+    out={"athlete_query":args.name,"mode":"bounded_archive_discovery" if args.discover_pages else "bounded_known_matches","archive_diagnostics":diagnostics,"discovered_ids":discovered,"archive_year":args.year,"candidate_count":len(candidates),"match_limit":args.max_matches,"matches":scan(ids,args.name) if ids and not any(d.get("stopped") for d in diagnostics) else []}
     Path("fitds-sync-test.json").write_text(json.dumps(out,ensure_ascii=False,indent=2),encoding="utf-8")
-    print(json.dumps({"name":args.name,"discovered_ids":discovered,"archive_diagnostics":diagnostics,"tested":len(ids),"results":[{"match_id":x["match_id"],"status":x["status"],"links":len(x["verify_links"])} for x in out["matches"]]},ensure_ascii=False,indent=2))
+    print(json.dumps({"name":args.name,"discovered_ids":discovered,"archive_diagnostics":diagnostics,"tested":len(out["matches"]),"results":[{"match_id":x["match_id"],"status":x["status"],"links":len(x["verify_links"])} for x in out["matches"]]},ensure_ascii=False,indent=2))
