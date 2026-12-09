@@ -9,7 +9,7 @@ on:
       match_ids:
         description: "Known match IDs, comma separated (max 10)"
         required: true
-        default: "1465,1615"
+        default: ""
       discover_pages:
         description: "Archive pages to inspect (0-3)"
         required: true
