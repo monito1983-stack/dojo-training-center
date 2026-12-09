@@ -7,8 +7,8 @@ on:
         required: true
         default: "Jacopo Ioppolo"
       match_ids:
-        description: "Known match IDs, comma separated (max 10)"
-        required: true
+        description: "Optional known match IDs, comma separated (max 10); leave blank for discovery-only"
+        required: false
         default: ""
       discover_pages:
         description: "Archive pages to inspect (0-3)"
