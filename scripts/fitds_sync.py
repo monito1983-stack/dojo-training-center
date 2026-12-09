@@ -39,21 +39,26 @@ def verify_urls(html, page):
     return list({x["url"]:x for x in candidates}.values())
 
 def discover_archive(page_count):
-    """Discover match IDs from public archive pages; bounded and rate-limited."""
+    """Extract IDs ONLY from actual archive anchors pointing to match ranking pages."""
     ids=set(); diagnostics=[]
     for page_num in range(1,page_count+1):
         url=f"{BASE}/front/match/archive?page={page_num}"
         try:
             html=get(url,4_000_000).decode("utf-8","replace")
-            patterns=[
-                r'/front/match/(?:ranking|detail|show)/([0-9]+)',
-                r'(?:ranking|match|gara)[/=: ]+([0-9]{3,6})',
-            ]
-            found=set()
-            for pattern in patterns:
-                found.update(int(x) for x in re.findall(pattern,html,re.I))
+            parser=Links(); parser.feed(html)
+            found=set(); candidate_links=[]
+            for href,label in parser.links:
+                target=urlparse(urljoin(url,href))
+                if target.hostname!="mare2.fitds.it": continue
+                match=re.fullmatch(r"/front/match/ranking/(\\d+)(?:/)?",target.path)
+                if match:
+                    found.add(int(match.group(1)))
+                    candidate_links.append({"href":href,"label":label[:100]})
             ids.update(found)
-            diagnostics.append({"page":page_num,"match_ids_found":sorted(found),"html_bytes":len(html)})
+            diagnostics.append({"page":page_num,"match_ids_found":sorted(found),
+                                "ranking_anchors":candidate_links[:20],
+                                "anchor_count":len(parser.links),"html_bytes":len(html),
+                                "discovery_note":"Only exact ranking anchors accepted; no text-number guessing"})
         except Exception as e:
             diagnostics.append({"page":page_num,"error":str(e)[:250]})
         time.sleep(2)
@@ -91,7 +96,7 @@ def scan(ids, name):
 if __name__=="__main__":
     ap=argparse.ArgumentParser()
     ap.add_argument("--name",default="Jacopo Ioppolo")
-    ap.add_argument("--match-ids",default="1465,1615",help="Explicit match IDs, max 10")
+    ap.add_argument("--match-ids",default="",help="Optional known match IDs, max 10; leave blank for discovery-only")
     ap.add_argument("--discover-pages",type=int,default=0,help="Search 1-3 archive pages for match IDs")
     args=ap.parse_args()
     ids=[int(x.strip()) for x in args.match_ids.split(",") if x.strip()]
@@ -99,7 +104,7 @@ if __name__=="__main__":
     if args.discover_pages<0 or args.discover_pages>3:ap.error("Discovery limited to 3 pages")
     discovered,diagnostics=discover_archive(args.discover_pages) if args.discover_pages else ([],[])
     ids=list(dict.fromkeys(discovered+ids))[:10]
-    if not ids:ap.error("No match IDs found")
-    out={"athlete_query":args.name,"mode":"bounded_archive_discovery" if args.discover_pages else "bounded_known_matches","archive_diagnostics":diagnostics,"discovered_ids":discovered,"matches":scan(ids,args.name)}
+    if not ids and not args.discover_pages:ap.error("Provide match IDs or discover pages")
+    out={"athlete_query":args.name,"mode":"bounded_archive_discovery" if args.discover_pages else "bounded_known_matches","archive_diagnostics":diagnostics,"discovered_ids":discovered,"matches":scan(ids,args.name) if ids else []}
     Path("fitds-sync-test.json").write_text(json.dumps(out,ensure_ascii=False,indent=2),encoding="utf-8")
-    print(json.dumps({"name":args.name,"tested":len(ids),"results":[{"match_id":x["match_id"],"status":x["status"],"links":len(x["verify_links"])} for x in out["matches"]]},ensure_ascii=False,indent=2))
+    print(json.dumps({"name":args.name,"discovered_ids":discovered,"archive_diagnostics":diagnostics,"tested":len(ids),"results":[{"match_id":x["match_id"],"status":x["status"],"links":len(x["verify_links"])} for x in out["matches"]]},ensure_ascii=False,indent=2))
