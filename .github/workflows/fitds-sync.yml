@@ -11,9 +11,17 @@ on:
         required: false
         default: ""
       discover_pages:
-        description: "Archive pages to inspect (0-3)"
+        description: "Archive pages to inspect (0-3, or 0-20 with year)"
         required: true
         default: "2"
+      year:
+        description: "Optional archive year (e.g. 2025)"
+        required: false
+        default: ""
+      max_matches:
+        description: "Maximum rankings to inspect (1-10)"
+        required: true
+        default: "10"
 permissions:
   contents: read
 jobs:
@@ -32,7 +40,12 @@ jobs:
           ATHLETE: ${{ inputs.athlete }}
           MATCH_IDS: ${{ inputs.match_ids }}
           DISCOVER_PAGES: ${{ inputs.discover_pages }}
-        run: python scripts/fitds_sync.py --name "$ATHLETE" --match-ids "$MATCH_IDS" --discover-pages "$DISCOVER_PAGES"
+          ARCHIVE_YEAR: ${{ inputs.year }}
+          MAX_MATCHES: ${{ inputs.max_matches }}
+        run: |
+          args=(--name "$ATHLETE" --match-ids "$MATCH_IDS" --discover-pages "$DISCOVER_PAGES" --max-matches "$MAX_MATCHES")
+          if [[ -n "$ARCHIVE_YEAR" ]]; then args+=(--year "$ARCHIVE_YEAR"); fi
+          python scripts/fitds_sync.py "${args[@]}"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
