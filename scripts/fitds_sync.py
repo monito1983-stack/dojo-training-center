@@ -8,6 +8,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urljoin, urlparse
 from urllib.request import Request, urlopen
 from pypdf import PdfReader
+from fitds_verify_metrics import extract_metrics
 
 BASE = "https://mare2.fitds.it"
 last_request = None
@@ -153,12 +154,16 @@ def scan(ids, name):
                     pdf=get(link["url"])
                     reader=PdfReader(BytesIO(pdf))
                     found_pages=[]
+                    page_texts=[]
                     for i,p in enumerate(reader.pages):
                         t=p.extract_text() or ""
+                        page_texts.append(t)
                         if any(re.search(pattern, t.casefold()) for pattern in name_patterns):
                             found_pages.append(i+1)
                     link.update({"pages":len(reader.pages),"athlete_found":bool(found_pages),"matching_pages":found_pages[:20]})
-                    if found_pages:item["status"]="athlete_found"
+                    if found_pages:
+                        item["status"]="athlete_found"
+                        link["stage_results"]=extract_metrics(page_texts, name)
                 except AccessStopped:
                     raise
                 except Exception as e:
