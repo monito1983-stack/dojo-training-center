@@ -7,7 +7,8 @@ import re
 from pathlib import Path
 
 from pypdf import PdfReader
-from fitds_verify_metrics import competitor_reports, name_key, parse_competitors
+from fitds_verify_metrics import (COMPETITOR, SCHEMAS, competitor_reports, name_key,
+                                  parse_competitors, stage_metrics)
 
 MONTHS = dict(zip("gen feb mar apr mag giu lug ago set ott nov dic".split(), range(1,13)))
 
@@ -36,6 +37,55 @@ def by_stage(reader):
     return [{"name_key":key,"competitor_number":number,"division":"ND","status":"incomplete",
              "stages":list(rows.values())} for (number,key),rows in people.items()]
 
+def legacy_competitors(reader):
+    people = {}
+    current = None
+    heading = None
+    for page_number, page in enumerate(reader.pages, 1):
+        for line in (page.extract_text(extraction_mode="layout") or "").splitlines():
+            header = COMPETITOR.match(line)
+            if header:
+                number, name, division = header.groups()
+                key = (number, name_key(name), division.upper())
+                current = people.setdefault(key, {
+                    "competitor_number": number, "division": key[2],
+                    "stages": {}, "unparsed_stages": set(),
+                })
+                heading = None
+                continue
+            if current is None:
+                continue
+            columns = list(re.finditer(r"\S+", line))
+            labels = " ".join(col[0].lower().rstrip(".") for col in columns)
+            if labels in SCHEMAS:
+                heading = (SCHEMAS[labels], [col.start() for col in columns[1:]])
+                continue
+            row = re.fullmatch(r"\s*(\d+[A-Z]?)\s+(-?\d+(?:[.,]\d+)?(?:\s+-?\d+(?:[.,]\d+)?)*)\s*", line)
+            if heading is None or row is None:
+                continue
+            stage = row[1].upper()
+            fields, positions = heading
+            values = [None] * len(fields)
+            for cell in re.finditer(r"\S+", row[2]):
+                offset = row.start(2) + cell.start()
+                col = min(range(len(positions)), key=lambda index: abs(positions[index] - offset))
+                if values[col] is not None:
+                    break
+                values[col] = cell[0]
+            else:
+                optional = {"deduction", "overtime"}
+                if all(value is not None or field in optional for field, value in zip(fields, values)):
+                    metrics = stage_metrics(fields, values)
+                    existing = current["stages"].get(stage)
+                    if metrics is not None and (not existing or existing["metrics"] == metrics):
+                        current["stages"][stage] = {"stage": stage, "pdf_page": page_number, "metrics": metrics}
+                        continue
+            current["unparsed_stages"].add(stage)
+    entrants = competitor_reports(people)
+    if not any(a["stages"] for a in entrants):
+        return []
+    return entrants
+
 def parse(path):
     reader=PdfReader(path)
     pages=[page.extract_text() or "" for page in reader.pages]
@@ -44,12 +94,18 @@ def parse(path):
     d=re.search(r"Printed\s+(\d{1,2})\s+([a-z]{3})\s+(\d{4})",pages[0],re.I)
     date=f"{d[3]}-{MONTHS[d[2].lower()]:02}-{int(d[1]):02}" if d and d[2].lower() in MONTHS else None
     if not date:
+        legacy = re.search(r"Printed\s+([a-z]+)\s+(\d{1,2}),\s+(\d{4})", pages[0], re.I)
+        if legacy and legacy[1][:3].lower() in MONTHS:
+            date = f"{legacy[3]}-{MONTHS[legacy[1][:3].lower()]:02}-{int(legacy[2]):02}"
+    if not date:
         ess=re.search(r"(?m)^(.*?)\nPrinted:\s+([A-Za-z]{3})\s+(\d{1,2}),\s+(\d{4})",pages[0])
         en=dict(zip("jan feb mar apr may jun jul aug sep oct nov dec".split(),range(1,13)))
         if ess and ess[2].lower() in en:
             title=ess[1].strip()
             date=f"{ess[4]}-{en[ess[2].lower()]:02}-{int(ess[3]):02}"
     entrants=competitor_reports(parse_competitors(pages))
+    if not any(a["stages"] for a in entrants) and "Score Verification By Competitor" in pages[0]:
+        entrants = legacy_competitors(reader)
     if not entrants and any("Score Verification By Stage" in page for page in pages[:2]):
         entrants=by_stage(reader)
         title=meta[0].strip() if meta else None
