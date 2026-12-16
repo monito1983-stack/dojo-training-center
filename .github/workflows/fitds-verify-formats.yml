@@ -1,0 +1,32 @@
+name: FITDS Verify format diagnosis
+on:
+  push:
+    branches: [fitds-beta-multiuser]
+    paths: [.github/workflows/fitds-verify-formats.yml]
+permissions:
+  contents: read
+concurrency: fitds-beta-index
+jobs:
+  sample:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m pip install 'pypdf>=5,<7'
+      - run: |
+          mkdir -p diagnosis
+          cat > diagnosis/manifest.json <<'EOF'
+          [{"id":1138,"urls":["https://mare2.fitds.it/uploads/gare/1138/safro/Or1aTQdAFa.pdf"]},{"id":1185,"urls":["https://mare2.fitds.it/uploads/gare/1185/safro/gPdcHqPGrc.pdf"]},{"id":1237,"urls":["https://mare2.fitds.it/uploads/gare/1237/safro/G77kyp3xJC.pdf"]},{"id":1292,"urls":["https://mare2.fitds.it/uploads/gare/1292/safro/R6He1d7jtO.pdf"]},{"id":1293,"urls":["https://mare2.fitds.it/uploads/gare/1293/safro/BosDJdMIyu.pdf"]}]
+          EOF
+          python scripts/fetch_fitds_beta_pdfs.py diagnosis
+          python - <<'PY'
+          from pathlib import Path
+          from pypdf import PdfReader
+          for p in Path("diagnosis/pdfs").glob("*.pdf"):
+              pdf=PdfReader(p)
+              print(p.name, "pages", len(pdf.pages))
+              for page in pdf.pages[:2]:
+                  for line in (page.extract_text(extraction_mode="layout") or "").splitlines()[:24]:
+                      if line.strip():
+                          print(line.rstrip())
+          PY
