@@ -97,7 +97,7 @@ const byId=id=>document.getElementById(id);
 const fmt=(n,d=2)=>Number.isFinite(n)?n.toLocaleString('it-IT',{minimumFractionDigits:d,maximumFractionDigits:d}):'—';
 const pct=n=>Number.isFinite(n)?fmt(n)+'%':'—';
 const dateLabel=s=>s?new Intl.DateTimeFormat('it-IT',{dateStyle:'medium',timeZone:'UTC'}).format(new Date(s+'T00:00:00Z')):'Data non verificata';
-const divisions={SO:'Standard Optics',PO:'Production Optics',OP:'Optics',C:'Classic',O:'Open',S:'Standard',P:'Production',R:'Revolver'};
+const divisions={SO:'Standard Optics',PO:'Production Optics',OP:'Optics',C:'Classic',O:'Open',S:'Standard',P:'Production',R:'Revolver',ND:'Divisione non indicata'};
 const colors={SO:'#00E5F5',PO:'#FF35C8',OP:'#9162FF',C:'#ff91e1',O:'#c6adff',S:'#7ff6ff'};
 const isNum=Number.isFinite;
 const stageClass=s=>{
@@ -266,7 +266,7 @@ byId('year').onchange=draw;byId('division').onchange=draw;byId('indicator').onch
 function loadFITDSReport(report){matches=normalize(report);dataset=report;active=null;setupFilters();draw();}
 window.loadFITDSReport=loadFITDSReport;
 setupFilters();draw();
-const coverageText=rows=>rows.map(y=>!y.archive_gare?y.year+' · archivio non ancora verificato':y.year+' · '+y.checked+'/'+y.archive_gare+' gare con Verify letti · '+y.without_verify_link.length+' senza link · '+y.unresolved_requests.length+' da completare').join(' | ');
+const coverageText=rows=>rows.map(y=>!y.archive_gare?y.year+' · archivio non ancora verificato':y.year+' · '+y.checked+'/'+y.archive_gare+' gare con Verify letti · '+y.without_verify_link.length+' senza link · '+y.unresolved_requests.length+' da completare'+(y.archive_complete===false?' · paginazione parziale':'')).join(' | ');
 fetch('/api/coverage').then(r=>r.ok?r.json():Promise.reject()).then(r=>{
  byId('sync-coverage').textContent=coverageText(r.coverage);
 }).catch(()=>{byId('sync-coverage').textContent='Copertura al momento non disponibile.';});
@@ -287,7 +287,7 @@ byId('sync-form').onsubmit=async event=>{
   loadFITDSReport(data);
   byId('sync-coverage').textContent=coverageText(data.coverage);
   const count=data.confirmed_verify.length;
-  const partial=data.coverage.some(y=>!y.archive_gare||y.unresolved_requests.length);
+  const partial=data.coverage.some(y=>!y.archive_gare||y.archive_complete===false||y.unresolved_requests.length);
   const ambiguous=data.ambiguous_matches.length;
   byId('sync-status').textContent=(count?count+' gare confermate.':'Nessuna corrispondenza nei Verify indicizzati.')+
     (partial?' Copertura parziale.':'')+(ambiguous?' '+ambiguous+' gare con omonimia nel Verify escluse.':'');

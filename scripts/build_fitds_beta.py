@@ -7,17 +7,52 @@ import re
 from pathlib import Path
 
 from pypdf import PdfReader
-from fitds_verify_metrics import competitor_reports, parse_competitors
+from fitds_verify_metrics import competitor_reports, name_key, parse_competitors
 
 MONTHS = dict(zip("gen feb mar apr mag giu lug ago set ott nov dic".split(), range(1,13)))
 
+def by_stage(reader):
+    people={}
+    stage=None
+    for page_number,page in enumerate(reader.pages,1):
+        for line in (page.extract_text(extraction_mode="layout") or "").splitlines():
+            h=re.search(r"Scores For Stage (\d+[A-Z]?)",line,re.I)
+            if h:
+                stage=h[1].lstrip("0");continue
+            if stage is None:continue
+            m=re.fullmatch(r"\s*(\d+)\s+(.+?)\s{2,}(\d+(?:\s+\d+){5,6})\s+([\d.,]+)\s*",line)
+            if not m or "," not in m[2]:continue
+            number,name,values,seconds=m.groups()
+            values=list(map(int,values.split()))
+            hits=values[:3]; penalties=values[3:]
+            deduction=penalties[0] if len(penalties)==4 else None
+            miss,_,procedural=penalties[-3:]
+            entry=people.setdefault((number,name_key(name)),{})
+            entry[stage]={"stage":stage,"pdf_page":page_number,
+                "metrics":{"hit_factor":None,"points":None,"time_seconds":float(seconds.replace(",",".")),
+                    "alpha":hits[0],"charlie":hits[1],"delta":hits[2],"penalties":{
+                        "miss":miss,"no_shoot":None,"procedural":procedural,"deduction":deduction,"overtime":None}},
+                "verify_benchmark":{"percent":None}}
+    return [{"name_key":key,"competitor_number":number,"division":"ND","status":"incomplete",
+             "stages":list(rows.values())} for (number,key),rows in people.items()]
+
 def parse(path):
-    pages=[page.extract_text() or "" for page in PdfReader(path).pages]
+    reader=PdfReader(path)
+    pages=[page.extract_text() or "" for page in reader.pages]
     meta=pages[0].splitlines()
     title=meta[1].strip() if len(meta)>1 and "Score Verification" in meta[0] else None
     d=re.search(r"Printed\s+(\d{1,2})\s+([a-z]{3})\s+(\d{4})",pages[0],re.I)
     date=f"{d[3]}-{MONTHS[d[2].lower()]:02}-{int(d[1]):02}" if d and d[2].lower() in MONTHS else None
+    if not date:
+        ess=re.search(r"(?m)^(.*?)\nPrinted:\s+([A-Za-z]{3})\s+(\d{1,2}),\s+(\d{4})",pages[0])
+        en=dict(zip("jan feb mar apr may jun jul aug sep oct nov dec".split(),range(1,13)))
+        if ess and ess[2].lower() in en:
+            title=ess[1].strip()
+            date=f"{ess[4]}-{en[ess[2].lower()]:02}-{int(ess[3]):02}"
     entrants=competitor_reports(parse_competitors(pages))
+    if not entrants and any("Score Verification By Stage" in page for page in pages[:2]):
+        entrants=by_stage(reader)
+        title=meta[0].strip() if meta else None
     if not entrants: raise ValueError("No readable competitor table")
     return title,date,entrants
 
