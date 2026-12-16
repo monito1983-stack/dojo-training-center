@@ -287,7 +287,7 @@ byId('sync-form').onsubmit=async event=>{
   loadFITDSReport(data);
   byId('sync-coverage').textContent=coverageText(data.coverage);
   const count=data.confirmed_verify.length;
-  const partial=data.coverage.some(y=>!y.archive_gare||y.archive_complete===false||y.unresolved_requests.length);
+  const partial=data.coverage.some(y=>!y.archive_gare||y.archive_complete===false||y.checked<y.archive_gare);
   const ambiguous=data.ambiguous_matches.length;
   byId('sync-status').textContent=(count?count+' gare confermate.':'Nessuna corrispondenza nei Verify indicizzati.')+
     (partial?' Copertura parziale.':'')+(ambiguous?' '+ambiguous+' gare con omonimia nel Verify escluse.':'');
