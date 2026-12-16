@@ -1,0 +1,43 @@
+name: FITDS history 2023–2024
+on:
+  push:
+    branches: [fitds-beta-multiuser]
+    paths: [.github/workflows/fitds-history-index.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: fitds-beta-index
+jobs:
+  index:
+    runs-on: ubuntu-latest
+    timeout-minutes: 58
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install "pypdf>=5,<7"
+      - name: Discover and index public seasons in sequence
+        shell: bash
+        run: |
+          echo '{"confirmed_verify":[]}' > official.json
+          for year in 2023 2024; do
+            mkdir -p "history/$year/pdfs"
+            timeout 9m python -u scripts/discover_fitds_history.py "history/$year" "$year" || true
+            if [[ -f "history/$year/manifest.json" ]]; then
+              if [[ ! -f "history/$year/stopped.json" ]]; then
+                timeout 13m python -u scripts/fetch_fitds_beta_pdfs.py "history/$year" || true
+              fi
+              python scripts/build_fitds_beta.py --manifest "history/$year/manifest.json" --pdfs "history/$year/pdfs" --official official.json --output "history/$year/index.json.gz"
+            fi
+            if [[ -f "history/$year/stopped.json" ]]; then break; fi
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fitds-history-2023-2024
+          path: |
+            history/*/index.json.gz
+            history/*/inventory.json
+            history/*/manifest.json
+            history/*/stopped.json

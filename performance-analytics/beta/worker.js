@@ -7,13 +7,25 @@ function respond(body, status = 200) {
   return Response.json(body, { status, headers: { "cache-control": "no-store", "x-content-type-options": "nosniff" } });
 }
 
+function decode(encoded) {
+  const bytes = Uint8Array.from(atob(encoded), x => x.charCodeAt(0));
+  return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).json();
+}
 function getIndex() {
-  if (!indexPromise) {
-    const bytes = Uint8Array.from(atob(SNAPSHOT), x => x.charCodeAt(0));
-    indexPromise = new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).json()
-      .catch(error => { indexPromise = undefined; throw error; });
-  }
+  if (!indexPromise) indexPromise=decode(SNAPSHOT).catch(e=>{indexPromise=undefined;throw e;});
   return indexPromise;
+}
+const SHARDS=__DOJO_SHARDS__;
+const shardCache=new Map();
+async function lookup(key) {
+  let slot=0;
+  for (const byte of new TextEncoder().encode(key)) slot=(slot*31+byte)%64;
+  if (!shardCache.has(slot)) {
+    if (shardCache.size>=4) shardCache.delete(shardCache.keys().next().value);
+    shardCache.set(slot,decode(SHARDS[slot]).catch(e=>{shardCache.delete(slot);throw e;}));
+  }
+  const people=await shardCache.get(slot);
+  return Object.hasOwn(people,key)?people[key]:[];
 }
 
 function requestAllowed(ip) {
@@ -30,9 +42,9 @@ function requestAllowed(ip) {
   return ++bucket.used <= 12;
 }
 
-function report(index,key,name) {
+function report(index,records,name) {
   const grouped = new Map();
-  for (const r of Object.hasOwn(index.people, key) ? index.people[key] : []) {
+  for (const r of records) {
     const all = grouped.get(r[0]) || [];
     all.push(r);
     grouped.set(r[0],all);
@@ -91,7 +103,7 @@ export default {async fetch(request) {
     const tokens=name.normalize("NFKC").toLowerCase().match(/[\p{L}\p{N}]+/gu)||[];
     if(tokens.length<2)return respond({error:"Inserisci nome e cognome."},400);
     const index=await getIndex();
-    return respond(report(index,tokens.sort().join(" "),name.trim().replace(/\s+/g," ")));
+    return respond(report(index,await lookup(tokens.sort().join(" ")),name.trim().replace(/\s+/g," ")));
   } catch(e) {
     return respond({error:"Ricerca temporaneamente non disponibile. Riprova."},e instanceof SyntaxError?400:503);
   }

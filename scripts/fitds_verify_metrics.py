@@ -51,11 +51,27 @@ def parse_competitors(pages):
     """Read each public Verify once and preserve competitor boundaries."""
     competitors = {}
     current = None
+    pending = None
+    ess = False
     fields = None
     for page_number, text in enumerate(pages, 1):
         for line in text.splitlines():
+            badge = re.fullmatch(r"\s*#(\d+)\s+(.+)",line)
+            if badge:
+                pending=badge.groups();current=None;fields=None;ess=True
+                continue
+            division_line=re.match(r"^\s*Division\s+(.+?)\s+Class\b",line,re.I)
+            if pending and division_line:
+                number,name=pending
+                divisions={"classic":"C","open":"O","optics":"OP","production optics":"PO","standard optics":"SO","production":"P","standard":"S","revolver":"R","pcc":"PCC"}
+                label=division_line[1].strip()
+                key=(number,name_key(name),divisions.get(label.lower(),label.upper()))
+                current=competitors.setdefault(key,{"competitor_number":number,"division":key[2],"stages":{},"unparsed_stages":set()})
+                pending=None
+                continue
             header = COMPETITOR.match(line)
             if header:
+                ess=False
                 number, name, division = header.groups()
                 key = (number, name_key(name), division.upper())
                 current = competitors.setdefault(key, {
@@ -66,11 +82,11 @@ def parse_competitors(pages):
                 continue
             if current is None:
                 continue
-            if re.match(r"^\s*STG\b", line, re.I):
+            if re.match(r"^\s*(?:STG|Stage)\s+Factor\b", line, re.I):
                 heading = " ".join(line.lower().replace(".", "").split())
-                fields = SCHEMAS.get(heading)
+                fields = SCHEMAS.get(re.sub(r"^stage ", "stg ", heading))
                 continue
-            stage = STAGE.match(line)
+            stage = STAGE.match(line) or (re.fullmatch(r"\s*(\d+[A-Z]?)\s+(\d[\d.,]*\s+.*)",line) if ess else None)
             if not stage:
                 continue
             stage_id, values = stage.groups()

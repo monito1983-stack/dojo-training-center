@@ -47,10 +47,13 @@ def main():
     cache=args.pdfs.parent/"parse-cache";cache.mkdir(exist_ok=True)
     with concurrent.futures.ProcessPoolExecutor(max_workers=4) as pool:
         indexed=dict(pool.map(load_pdf,((path,cache) for path in sorted(args.pdfs.glob("*.pdf")))))
-    counts={str(y):{"year":y,"archive_gare":0,"checked":0,"without_verify_link":[],"unresolved_requests":[]} for y in (2025,2026)}
+    counts={str(y):{"year":y,"archive_gare":0,"checked":0,"without_verify_link":[],"unresolved_requests":[]} for y in (2023,2024,2025,2026)}
     for m in schedule:
         i=m["id"]; meta=counts[str(m["year"])];meta["archive_gare"]+=1
         docs=[indexed.get(f"{i}-{j}") for j in range(len(m["urls"]))]
+        if m["status"]=="request_error":
+            meta["unresolved_requests"].append(i)
+            continue
         if not docs:
             meta["without_verify_link"].append(i)
             continue

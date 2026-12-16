@@ -65,10 +65,10 @@ tr.active td{background:#271c3c}.split div{border-color:#4c3b66}
 </div>
 <main class="shell" id="dashboard">
 <header class="top"><span class="brand">DOJO TRAINING CENTER</span><button class="utility" id="intro-setting" aria-pressed="true">Intro attiva</button></header>
-<section class="hero"><span class="eyebrow">FITDS · BETA 2025—2026</span><h1>Performance<br><span>Analytics</span></h1><p><strong id="athlete"></strong> · Gare confermate nei Verify · date di gara o di stampa del report</p></section>
+<section class="hero"><span class="eyebrow">FITDS · BETA 2023—2026</span><h1>Performance<br><span>Analytics</span></h1><p><strong id="athlete"></strong> · Gare confermate nei Verify · date di gara o di stampa del report</p></section>
 <section class="panel" aria-labelledby="sync-title">
 <h2 id="sync-title">Sincronizza FITDS</h2>
-<p class="note">Cerca per nome e cognome nei Verify pubblici 2025–2026. La ricerca usa l’indice condiviso delle gare già acquisite.</p>
+<p class="note">Cerca per nome e cognome nei Verify pubblici 2023–2026. La ricerca usa l’indice condiviso delle gare già acquisite.</p>
 <form id="sync-form" class="filters" style="margin-top:12px">
 <label for="sync-name" style="flex:1 1 200px">Nome e cognome<input id="sync-name" name="name" autocomplete="name" maxlength="100" required style="width:100%;min-height:44px;background:#121b26;border:1px solid #9863a3;border-radius:5px;padding:8px 12px;color:#eef4fd;font:inherit;font-size:1rem"></label>
 <button id="sync-submit" type="submit" class="utility" style="align-self:end;color:#ff91e1">SINCRONIZZA FITDS</button>
@@ -78,9 +78,9 @@ tr.active td{background:#271c3c}.split div{border-color:#4c3b66}
 <p class="note">La corrispondenza usa il nome completo. In caso di omonimia, verifica il Verify e la divisione.</p>
 </section>
 <div class="totals" aria-label="Copertura dati"><div><b id="match-count"></b><span>gare confermate</span></div><div><b id="stage-count"></b><span>stage estratti</span></div><div><b id="official-count"></b><span>benchmark ufficiali</span></div></div>
-<div class="filters"><label>Stagione<select id="year"><option value="">Tutte le stagioni</option></select></label><label>Divisione<select id="division"><option value="">Tutte le divisioni</option></select></label></div>
+<div class="filters"><label>Stagione<select id="year"><option value="">Tutte le stagioni</option></select></label><label>Divisione<select id="division"><option value="">Tutte le divisioni</option></select></label><label>Indicatore<select id="indicator"><option value="official">Benchmark ufficiale</option><option value="observed">Media stage dal Verify</option></select></label></div>
 <section class="layout">
- <section class="panel"><h2>Progressione</h2><p class="note">Benchmark ponderato in ordine cronologico. Ogni linea segue una singola divisione.</p><svg id="graph" role="group" aria-label="Grafico interattivo della progressione" viewBox="0 0 600 250"></svg><div class="legend" id="legend" aria-label="Colori delle divisioni"></div><div class="chart-key" aria-label="Simboli del grafico"><span>Risultato gara</span><span>Andamento nella divisione</span><span>Benchmark 100%</span></div><div id="trend"></div></section>
+ <section class="panel"><h2>Progressione</h2><p class="note" id="chart-mode"></p><svg id="graph" role="group" aria-label="Grafico interattivo della progressione" viewBox="0 0 600 250"></svg><div class="legend" id="legend" aria-label="Colori delle divisioni"></div><div class="chart-key" aria-label="Simboli del grafico"><span>Risultato gara</span><span>Andamento nella divisione</span><span>Riferimento 100%</span></div><div id="trend"></div></section>
  <section class="panel"><h2>Gare</h2><p class="note" id="coverage"></p><div class="match-list" id="match-list"></div></section>
 </section>
 <section class="detail" id="detail" aria-label="Dettaglio gara">
@@ -97,8 +97,8 @@ const byId=id=>document.getElementById(id);
 const fmt=(n,d=2)=>Number.isFinite(n)?n.toLocaleString('it-IT',{minimumFractionDigits:d,maximumFractionDigits:d}):'—';
 const pct=n=>Number.isFinite(n)?fmt(n)+'%':'—';
 const dateLabel=s=>s?new Intl.DateTimeFormat('it-IT',{dateStyle:'medium',timeZone:'UTC'}).format(new Date(s+'T00:00:00Z')):'Data non verificata';
-const divisions={SO:'Standard Optics',PO:'Production Optics',OP:'Optics'};
-const colors={SO:'#00E5F5',PO:'#FF35C8',OP:'#9162FF'};
+const divisions={SO:'Standard Optics',PO:'Production Optics',OP:'Optics',C:'Classic',O:'Open',S:'Standard',P:'Production',R:'Revolver'};
+const colors={SO:'#00E5F5',PO:'#FF35C8',OP:'#9162FF',C:'#ff91e1',O:'#c6adff',S:'#7ff6ff'};
 const isNum=Number.isFinite;
 const stageClass=s=>{
  const points=s.official?.maxPoints;
@@ -154,12 +154,15 @@ function svg(name,attrs={},content){
 function drawChart(list){
  const graph=byId('graph'), legend=byId('legend'),trend=byId('trend');
  graph.replaceChildren();legend.replaceChildren();trend.replaceChildren();
- const dated=list.filter(m=>m.date&&isNum(m.score));
- if(!dated.length){graph.append(svg('text',{x:300,y:120,'text-anchor':'middle',fill:'#a6b0c1'},'Nessun benchmark ponderato con data verificata'));return;}
- const floor=Math.max(0,Math.floor((Math.min(...dated.map(m=>m.score))-5)/10)*10);
+ const observedMode=byId('indicator').value==='observed';
+ const value=m=>observedMode?m.unweighted:m.score;
+ byId('chart-mode').textContent=observedMode?'Media non ponderata dei confronti stage dal Verify. Serie separate per divisione.':'Benchmark ponderato con riferimenti ufficiali. Serie separate per divisione.';
+ const dated=list.filter(m=>m.date&&isNum(value(m)));
+ if(!dated.length){graph.append(svg('text',{x:300,y:120,'text-anchor':'middle',fill:'#a6b0c1'},'Nessun risultato tracciabile per questo indicatore'));return;}
+ const floor=Math.max(0,Math.floor((Math.min(...dated.map(value))-5)/10)*10);
  const times=dated.map(m=>Date.parse(m.date)), min=Math.min(...times), max=Math.max(...times);
  const x=m=>min===max?310:50+520*(Date.parse(m.date)-min)/(max-min);
- const y=m=>205-170*(m.score-floor)/(100-floor);
+ const y=m=>205-170*(value(m)-floor)/(100-floor);
  for(let i=0;i<5;i++){
   const ordinate=35+i*42.5;
   graph.append(svg('line',{x1:47,x2:570,y1:ordinate,y2:ordinate,stroke:i===0?'#00E5F5':'#3e354e','stroke-opacity':i===0?.52:1,'stroke-dasharray':i===0?'5 5':'none'}));
@@ -175,16 +178,16 @@ function drawChart(list){
   graph.append(svg('polyline',{points:series.map(m=>x(m)+','+y(m)).join(' '),fill:'none',stroke:color,'stroke-width':2,'vector-effect':'non-scaling-stroke'}));
   for(const m of series){
    const circle=svg('circle',{cx:x(m),cy:y(m),r:m===active?8:6,fill:color,stroke:'#10151e','stroke-width':2});
-   const target=svg('circle',{cx:x(m),cy:y(m),r:15,fill:'transparent',tabindex:0,role:'button','aria-label':dateLabel(m.date)+', '+pct(m.score)+', '+(divisions[code]||code)});
+   const target=svg('circle',{cx:x(m),cy:y(m),r:15,fill:'transparent',tabindex:0,role:'button','aria-label':dateLabel(m.date)+', '+pct(value(m))+', '+(divisions[code]||code)});
    target.style.cursor='pointer';
-   target.append(svg('title',{},(m.title||'Gara '+m.match_id)+' · '+pct(m.score)));
+   target.append(svg('title',{},(m.title||'Gara '+m.match_id)+' · '+pct(value(m))));
    target.onclick=()=>selectMatch(m);
    target.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();selectMatch(m);}};
    graph.append(circle,target);
   }
   const first=series[0],last=series.at(-1);
   add('p',series.length<2?(divisions[code]||code)+' · un solo dato confrontabile.':
-   (divisions[code]||code)+' · '+series.length+' gare, '+pct(first.score)+' → '+pct(last.score)+' ('+fmt(last.score-first.score)+' punti percentuali). Variazione descrittiva tra gare diverse.',trend,'trendline');
+   (divisions[code]||code)+' · '+series.length+' gare, '+pct(value(first))+' → '+pct(value(last))+' ('+fmt(value(last)-value(first))+' punti percentuali). Variazione descrittiva tra gare diverse.',trend,'trendline');
  }
 }
 function drawStage(){
@@ -258,12 +261,12 @@ function draw(){
  }
  drawDetail();
 }
-byId('year').onchange=draw;byId('division').onchange=draw;
+byId('year').onchange=draw;byId('division').onchange=draw;byId('indicator').onchange=draw;
 // Import seam for a future FITDS Sync response. The page itself remains offline.
 function loadFITDSReport(report){matches=normalize(report);dataset=report;active=null;setupFilters();draw();}
 window.loadFITDSReport=loadFITDSReport;
 setupFilters();draw();
-const coverageText=rows=>rows.map(y=>y.year+' · '+y.checked+'/'+y.archive_gare+' gare con Verify letti · '+y.without_verify_link.length+' senza link · '+y.unresolved_requests.length+' da completare').join(' | ');
+const coverageText=rows=>rows.map(y=>!y.archive_gare?y.year+' · archivio non ancora verificato':y.year+' · '+y.checked+'/'+y.archive_gare+' gare con Verify letti · '+y.without_verify_link.length+' senza link · '+y.unresolved_requests.length+' da completare').join(' | ');
 fetch('/api/coverage').then(r=>r.ok?r.json():Promise.reject()).then(r=>{
  byId('sync-coverage').textContent=coverageText(r.coverage);
 }).catch(()=>{byId('sync-coverage').textContent='Copertura al momento non disponibile.';});
@@ -280,10 +283,11 @@ byId('sync-form').onsubmit=async event=>{
   const data=await response.json();
   if(!response.ok)throw new Error(data.error);
   if(sequence!==searchSequence)return;
+  byId('indicator').value=normalize(data).some(m=>isNum(m.score))?'official':'observed';
   loadFITDSReport(data);
   byId('sync-coverage').textContent=coverageText(data.coverage);
   const count=data.confirmed_verify.length;
-  const partial=data.coverage.some(y=>y.unresolved_requests.length);
+  const partial=data.coverage.some(y=>!y.archive_gare||y.unresolved_requests.length);
   const ambiguous=data.ambiguous_matches.length;
   byId('sync-status').textContent=(count?count+' gare confermate.':'Nessuna corrispondenza nei Verify indicizzati.')+
     (partial?' Copertura parziale.':'')+(ambiguous?' '+ambiguous+' gare con omonimia nel Verify escluse.':'');
