@@ -9,6 +9,20 @@ def load(path):
 
 snapshot = load(Path(sys.argv[1]))
 updates = Path(sys.argv[2])
+known_years = {season["year"] for season in snapshot["coverage"]}
+for folder in sorted(updates.iterdir()):
+    catalog_file = folder / "inventory.json"
+    if not catalog_file.is_file():
+        continue
+    catalog = json.loads(catalog_file.read_text())
+    year = catalog["year"]
+    if year not in known_years and catalog["archive_complete"] and catalog["ids"]:
+        snapshot["coverage"].append({
+            "year": year, "archive_gare": 0, "checked": 0,
+            "without_verify_link": [], "unresolved_requests": [],
+        })
+        known_years.add(year)
+snapshot["coverage"].sort(key=lambda season: season["year"])
 for season in snapshot["coverage"]:
     year = season["year"]
     folder = updates / str(year)
