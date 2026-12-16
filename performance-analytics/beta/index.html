@@ -75,6 +75,7 @@ tr.active td{background:#271c3c}.split div{border-color:#4c3b66}
 </form>
 <p id="sync-status" class="note" role="status" aria-live="polite"></p>
 <p id="sync-coverage" class="note"></p>
+<p id="sync-updated" class="note"></p>
 <p class="note">La corrispondenza usa il nome completo. In caso di omonimia, verifica il Verify e la divisione.</p>
 </section>
 <div class="totals" aria-label="Copertura dati"><div><b id="match-count"></b><span>gare confermate</span></div><div><b id="stage-count"></b><span>stage estratti</span></div><div><b id="official-count"></b><span>benchmark ufficiali</span></div></div>
@@ -269,6 +270,11 @@ setupFilters();draw();
 const coverageText=rows=>rows.map(y=>!y.archive_gare?y.year+' · archivio non ancora verificato':y.year+' · '+y.checked+'/'+y.archive_gare+' gare con Verify letti · '+y.without_verify_link.length+' senza link · '+y.unresolved_requests.length+' da completare'+(y.archive_complete===false?' · paginazione parziale':'')).join(' | ');
 fetch('/api/coverage').then(r=>r.ok?r.json():Promise.reject()).then(r=>{
  byId('sync-coverage').textContent=coverageText(r.coverage);
+ const updated = r.updated_at ? new Date(r.updated_at) : null;
+ if (updated && Number.isFinite(updated.getTime())) {
+  const format = new Intl.DateTimeFormat('it-IT', {dateStyle:'long', timeStyle:'short', timeZone:'Europe/Rome'});
+  byId('sync-updated').textContent = 'Ultimo aggiornamento riuscito · ' + format.format(updated);
+ }
 }).catch(()=>{byId('sync-coverage').textContent='Copertura al momento non disponibile.';});
 let searchSequence=0;
 byId('sync-form').onsubmit=async event=>{
