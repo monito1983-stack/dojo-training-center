@@ -65,10 +65,10 @@ tr.active td{background:#271c3c}.split div{border-color:#4c3b66}
 </div>
 <main class="shell" id="dashboard">
 <header class="top"><span class="brand">DOJO TRAINING CENTER</span><button class="utility" id="intro-setting" aria-pressed="true">Intro attiva</button></header>
-<section class="hero"><span class="eyebrow">FITDS · BETA 2023—2026</span><h1>Performance<br><span>Analytics</span></h1><p><strong id="athlete"></strong> · Gare confermate nei Verify · date di gara o di stampa del report</p></section>
+<section class="hero"><span class="eyebrow" id="sync-seasons">FITDS · BETA</span><h1>Performance<br><span>Analytics</span></h1><p><strong id="athlete"></strong> · Gare confermate nei Verify · date di gara o di stampa del report</p></section>
 <section class="panel" aria-labelledby="sync-title">
 <h2 id="sync-title">Sincronizza FITDS</h2>
-<p class="note">Cerca per nome e cognome nei Verify pubblici 2023–2026. La ricerca usa l’indice condiviso delle gare già acquisite.</p>
+<p class="note">Cerca per nome e cognome nei Verify pubblici. La ricerca usa l’indice condiviso delle gare già acquisite.</p>
 <form id="sync-form" class="filters" style="margin-top:12px">
 <label for="sync-name" style="flex:1 1 200px">Nome e cognome<input id="sync-name" name="name" autocomplete="name" maxlength="100" required style="width:100%;min-height:44px;background:#121b26;border:1px solid #9863a3;border-radius:5px;padding:8px 12px;color:#eef4fd;font:inherit;font-size:1rem"></label>
 <button id="sync-submit" type="submit" class="utility" style="align-self:end;color:#ff91e1">SINCRONIZZA FITDS</button>
@@ -270,6 +270,11 @@ setupFilters();draw();
 const coverageText=rows=>rows.map(y=>!y.archive_gare?y.year+' · archivio non ancora verificato':y.year+' · '+y.checked+'/'+y.archive_gare+' gare con Verify letti · '+y.without_verify_link.length+' senza link · '+y.unresolved_requests.length+' da completare'+(y.archive_complete===false?' · paginazione parziale':'')).join(' | ');
 fetch('/api/coverage').then(r=>r.ok?r.json():Promise.reject()).then(r=>{
  byId('sync-coverage').textContent=coverageText(r.coverage);
+ const years = r.coverage.filter(season => season.archive_gare > 0).map(season => season.year);
+ if (years.length) {
+  const first = Math.min(...years), last = Math.max(...years);
+  byId('sync-seasons').textContent = 'FITDS · BETA ' + (first === last ? first : first + '—' + last);
+ }
  const updated = r.updated_at ? new Date(r.updated_at) : null;
  if (updated && Number.isFinite(updated.getTime())) {
   const format = new Intl.DateTimeFormat('it-IT', {dateStyle:'long', timeStyle:'short', timeZone:'Europe/Rome'});
