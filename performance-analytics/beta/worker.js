@@ -77,7 +77,10 @@ export default {async fetch(request) {
   if (url.pathname === "/" && request.method === "GET") return new Response(HTML,{
     headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-cache","x-content-type-options":"nosniff"}
   });
-  if (url.pathname === "/api/coverage" && request.method === "GET") return respond({coverage:(await getIndex()).coverage});
+  if (url.pathname === "/api/coverage" && request.method === "GET") {
+    const index = await getIndex();
+    return respond({coverage:index.coverage, updated_at:index.updated_at ?? null});
+  }
   if (url.pathname !== "/api/search") return respond({error:"Percorso non disponibile."},404);
   if (request.method !== "POST") return respond({error:"Metodo non disponibile."},405);
   const origin=request.headers.get("origin");
