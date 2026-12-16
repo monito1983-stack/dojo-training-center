@@ -35,7 +35,7 @@ def fetch(url):
         b=r.read(4000001)
     if len(b)>4000000:raise ValueError('HTML exceeds limit')
     p=Page();p.feed(b.decode('utf-8','replace'));return p
-def run(root,year):
+def run(root,year,skip=()):
     ids=set(); seen=set(); reached_end=False
     url=f'{BASE}/front/match/archive?search_year={year}'
     inventory=root/'inventory.json'; manifest=root/'manifest.json'
@@ -50,7 +50,8 @@ def run(root,year):
                 raise ValueError('Unexpected pagination link')
         inventory.write_text(json.dumps(dict(year=year,pages=len(seen),archive_complete=reached_end,ids=sorted(ids))))
         print(year,len(seen),len(ids),reached_end,flush=True)
-        for i in sorted(ids):
+        pending=sorted(ids-set(skip))
+        for i in pending:
             row=dict(id=i,year=year,status='request_error',urls=[])
             try:
                 url=f'{BASE}/front/match/ranking/{i}'
@@ -66,8 +67,10 @@ def run(root,year):
             except (OSError,ValueError) as e:
                 print(i,str(e),flush=True)
             supplied.append(row)
-            manifest.write_text(json.dumps(supplied+[dict(id=j,year=year,status='request_error',urls=[]) for j in sorted(ids) if j not in {r['id'] for r in supplied}]))
+            manifest.write_text(json.dumps(supplied+[dict(id=j,year=year,status='request_error',urls=[]) for j in pending if j not in {r['id'] for r in supplied}]))
     except HTTPError as e:
         if e.code in (401,403,429,503):(root/'stopped.json').write_text(json.dumps(dict(http=e.code,year=year)))
         raise
-if __name__=='__main__':run(Path(sys.argv[1]),int(sys.argv[2]))
+if __name__=='__main__':
+    skip=json.loads(Path(sys.argv[3]).read_text()) if len(sys.argv)>3 else []
+    run(Path(sys.argv[1]),int(sys.argv[2]),skip)
