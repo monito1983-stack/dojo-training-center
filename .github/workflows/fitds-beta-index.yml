@@ -1,0 +1,41 @@
+name: FITDS beta snapshot
+on:
+  workflow_dispatch:
+  push:
+    branches: [fitds-beta-multiuser]
+    paths: [.github/workflows/fitds-beta-index.yml]
+permissions:
+  contents: read
+concurrency: fitds-beta-index
+jobs:
+  index:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install "pypdf>=5,<7"
+      - name: Acquire public Verify files serially
+        run: |
+          mkdir -p snapshot/pdfs
+          cp performance-analytics/beta/manifest.json snapshot/
+          timeout 34m python -u scripts/fetch_fitds_beta_pdfs.py snapshot || echo "Acquisition incomplete; building from saved PDFs."
+      - name: Build indexed snapshot
+        run: |
+          python - <<'PY'
+          import re
+          from pathlib import Path
+          html=Path('performance-analytics/index.html').read_text()
+          Path('snapshot/official.json').write_text(re.search(r'<script type="application/json" id="dataset">(.*?)</script>',html,re.S)[1])
+          PY
+          python scripts/build_fitds_beta.py --manifest snapshot/manifest.json --pdfs snapshot/pdfs --official snapshot/official.json --output snapshot/index.json.gz
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fitds-beta-snapshot
+          path: |
+            snapshot/index.json.gz
+            snapshot/stopped.json
+          if-no-files-found: warn

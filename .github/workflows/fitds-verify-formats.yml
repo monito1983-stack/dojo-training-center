@@ -1,0 +1,30 @@
+name: FITDS legacy Verify recovery
+on:
+  push:
+    branches: [fitds-beta-multiuser]
+    paths: [.github/workflows/fitds-verify-formats.yml]
+permissions:
+  contents: read
+concurrency: fitds-beta-index
+jobs:
+  index:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m pip install 'pypdf>=5,<7'
+      - run: |
+          mkdir -p recovery
+          cat > recovery/manifest.json <<'EOF'
+          [{"id":1133,"year":2023,"status":"public_ranking_checked","urls":["https://mare2.fitds.it/uploads/gare/1133/safro/SKp3ahuaFr.pdf"]},{"id":1137,"year":2023,"status":"public_ranking_checked","urls":["https://mare2.fitds.it/uploads/gare/1137/safro/uMM5OIDmXQ.pdf"]},{"id":1138,"year":2023,"status":"public_ranking_checked","urls":["https://mare2.fitds.it/uploads/gare/1138/safro/Or1aTQdAFa.pdf"]},{"id":1139,"year":2023,"status":"public_ranking_checked","urls":["https://mare2.fitds.it/uploads/gare/1139/safro/gI7Yo7eFo9.pdf"]},{"id":1151,"year":2023,"status":"public_ranking_checked","urls":["https://mare2.fitds.it/uploads/gare/1151/safro/BPJOHuuRGN.pdf","https://mare2.fitds.it/uploads/gare/1151/safro/zkgJOtF6wk.pdf"]},{"id":1152,"year":2023,"status":"public_ranking_checked","urls":["https://mare2.fitds.it/uploads/gare/1152/safro/2R4skvnw1o.pdf"]},{"id":1153,"year":2023,"status":"public_ranking_checked","urls":["https://mare2.fitds.it/uploads/gare/1153/safro/iD9PSxHiw5.pdf"]},{"id":1154,"year":2023,"status":"public_ranking_checked","urls":["https://mare2.fitds.it/uploads/gare/1154/safro/JNEcgTavQs.pdf"]},{"id":1155,"year":2023,"status":"public_ranking_checked","urls":["https://mare2.fitds.it/uploads/gare/1155/safro/HLcCTpIeOl.pdf"]},{"id":1160,"year":2023,"status":"public_ranking_checked","urls":["https://mare2.fitds.it/uploads/gare/1160/safro/2Xybz62muC.pdf"]},{"id":1161,"year":2023,"status":"public_ranking_checked","urls":["https://mare2.fitds.it/uploads/gare/1161/safro/Squiv6QikW.pdf"]},{"id":1162,"year":2023,"status":"public_ranking_checked","urls":["https://mare2.fitds.it/uploads/gare/1162/safro/UITgnuu8hx.pdf"]},{"id":1166,"year":2023,"status":"public_ranking_checked","urls":["https://mare2.fitds.it/uploads/gare/1166/safro/4O2qGfkTvt.pdf","https://mare2.fitds.it/uploads/gare/1166/safro/hWhzTkkU4f.pdf"]},{"id":1167,"year":2023,"status":"public_ranking_checked","urls":["https://mare2.fitds.it/uploads/gare/1167/safro/r9Wg3rfF4q.pdf"]},{"id":1168,"year":2023,"status":"public_ranking_checked","urls":["https://mare2.fitds.it/uploads/gare/1168/safro/V37SVFSwH9.pdf"]},{"id":1169,"year":2023,"status":"public_ranking_checked","urls":["https://mare2.fitds.it/uploads/gare/1169/safro/SeIXBagRYw.pdf"]},{"id":1170,"year":2023,"status":"public_ranking_checked","urls":["https://mare2.fitds.it/uploads/gare/1170/safro/D9zvmksXBm.pdf"]},{"id":1174,"year":2023,"status":"public_ranking_checked","urls":["https://mare2.fitds.it/uploads/gare/1174/safro/aKRSafFbW6.pdf"]},{"id":1175,"year":2023,"status":"public_ranking_checked","urls":["https://mare2.fitds.it/uploads/gare/1175/safro/4mhELYObBM.pdf"]},{"id":1176,"year":2023,"status":"public_ranking_checked","urls":["https://mare2.fitds.it/uploads/gare/1176/safro/5Q04TzWHkV.pdf"]},{"id":1177,"year":2023,"status":"public_ranking_checked","urls":["https://mare2.fitds.it/uploads/gare/1177/safro/D61qqGkxiK.pdf"]},{"id":1178,"year":2023,"status":"public_ranking_checked","urls":["https://mare2.fitds.it/uploads/gare/1178/safro/s45kPtBzMS.pdf"]},{"id":1179,"year":2023,"status":"public_ranking_checked","urls":["https://mare2.fitds.it/uploads/gare/1179/safro/BEM78JaUiB.pdf"]},{"id":1180,"year":2023,"status":"public_ranking_checked","urls":["https://mare2.fitds.it/uploads/gare/1180/safro/Ejwk5ZN2u1.pdf"]},{"id":1181,"year":2023,"status":"public_ranking_checked","urls":["https://mare2.fitds.it/uploads/gare/1181/safro/VgBQ1jE6gE.pdf","https://mare2.fitds.it/uploads/gare/1181/safro/09EyVIm1ej.pdf"]},{"id":1182,"year":2023,"status":"public_ranking_checked","urls":["https://mare2.fitds.it/uploads/gare/1182/safro/al6RfW6PDO.pdf"]},{"id":1184,"year":2023,"status":"public_ranking_checked","urls":["https://mare2.fitds.it/uploads/gare/1184/safro/qbzvYqZBaA.pdf"]},{"id":1185,"year":2023,"status":"public_ranking_checked","urls":["https://mare2.fitds.it/uploads/gare/1185/safro/gPdcHqPGrc.pdf"]},{"id":1199,"year":2023,"status":"public_ranking_checked","urls":["https://mare2.fitds.it/uploads/gare/1199/safro/cESR6dh3Gw.pdf"]},{"id":1211,"year":2023,"status":"public_ranking_checked","urls":["https://mare2.fitds.it/uploads/gare/1211/safro/nTEjfSvOqn.pdf"]},{"id":1219,"year":2023,"status":"public_ranking_checked","urls":["https://mare2.fitds.it/uploads/gare/1219/safro/im1cZDaDuU.pdf","https://mare2.fitds.it/uploads/gare/1219/safro/JlxC2U18vM.pdf"]},{"id":1237,"year":2023,"status":"public_ranking_checked","urls":["https://mare2.fitds.it/uploads/gare/1237/safro/G77kyp3xJC.pdf"]},{"id":1292,"year":2024,"status":"public_ranking_checked","urls":["https://mare2.fitds.it/uploads/gare/1292/safro/R6He1d7jtO.pdf"]},{"id":1293,"year":2024,"status":"public_ranking_checked","urls":["https://mare2.fitds.it/uploads/gare/1293/safro/BosDJdMIyu.pdf"]}]
+          EOF
+          echo '{"confirmed_verify":[]}' > official.json
+          python scripts/fetch_fitds_beta_pdfs.py recovery || test -f recovery/stopped.json
+          python scripts/build_fitds_beta.py --manifest recovery/manifest.json --pdfs recovery/pdfs --official official.json --output recovery/index.json.gz
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fitds-legacy-recovery
+          path: |
+            recovery/index.json.gz
+            recovery/stopped.json
