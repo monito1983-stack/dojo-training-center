@@ -42,6 +42,12 @@ for season in snapshot["coverage"]:
     parsed_file = folder / "index.json.gz"
     missing = old_missing
     if manifest_file.exists() and parsed_file.exists():
+        references = folder / "references.json"
+        if references.exists():
+            catalog = snapshot.setdefault("stage_catalog", {})
+            for mid, item in json.loads(references.read_text()).items():
+                if int(mid) in ids and mid not in catalog:
+                    catalog[mid] = item
         reviewed = {row["id"] for row in json.loads(manifest_file.read_text())}
         new = load(parsed_file)
         result = next(y for y in new["coverage"] if y["year"] == year)

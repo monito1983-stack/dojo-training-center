@@ -11,7 +11,7 @@ BASE='https://'+HOST
 last=0
 class Page(HTMLParser):
     def __init__(self):
-        super().__init__();self.next=None;self.ids=set();self.links=[];self.href=None;self.label=[]
+        super().__init__();self.next=None;self.ids=set();self.links=[];self.stage_links=[];self.href=None;self.label=[]
     def handle_starttag(self,tag,attrs):
         a=dict(attrs)
         if tag=='tr':
@@ -26,6 +26,7 @@ class Page(HTMLParser):
     def handle_endtag(self,tag):
         if tag=='a' and self.href:
             if re.search(r'\bverify\b',' '.join(self.label),re.I):self.links.append(self.href)
+            if re.fullmatch(r'\s*stages?\s*',' '.join(self.label),re.I):self.stage_links.append(self.href)
             self.href=None
 def fetch(url):
     global last
@@ -34,7 +35,7 @@ def fetch(url):
         if urlparse(r.url).hostname!=HOST:raise ValueError('Unexpected redirect')
         b=r.read(4000001)
     if len(b)>4000000:raise ValueError('HTML exceeds limit')
-    p=Page();p.feed(b.decode('utf-8','replace'));return p
+    p=Page();p.html=b.decode('utf-8','replace');p.feed(p.html);return p
 def run(root,year,skip=()):
     ids=set(); seen=set(); reached_end=False
     url=f'{BASE}/front/match/archive?search_year={year}'
@@ -59,6 +60,13 @@ def run(root,year,skip=()):
                 for href in p.links:
                     link=urljoin(url,href);u=urlparse(link)
                     if u.scheme=='https' and u.netloc==HOST and u.path.lower().endswith('.pdf') and link not in row['urls']:row['urls'].append(link)
+                if row["urls"] and len(p.stage_links) == 1:
+                    link = urljoin(url, p.stage_links[0])
+                    if link.startswith(f"{BASE}/uploads/gare/{i}/") and link.lower().endswith(".pdf"):
+                        row["stage_url"] = link
+                        folder = root / "stage"
+                        folder.mkdir(exist_ok=True)
+                        (folder / f"{i}.html").write_text(p.html)
                 row['status']='public_ranking_checked'
             except HTTPError as e:
                 if e.code in (401,403,429,503):

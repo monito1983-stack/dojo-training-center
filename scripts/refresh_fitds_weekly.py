@@ -95,8 +95,10 @@ def main():
                 raise ValueError(f"FITDS archive for {season} is incomplete or lost previously known IDs")
             if not (folder / "manifest.json").exists():
                 continue
-            run_command("fetch_fitds_beta_pdfs.py", folder)
+            run_command("fetch_fitds_beta_pdfs.py", folder, "--stage")
             check_portal_stop(folder)
+            if (folder / "stage").exists():
+                run_command("fitds_stage_references.py", folder / "stage", folder / "references.json")
             run_command("build_fitds_beta.py", "--manifest", folder / "manifest.json",
                         "--pdfs", folder / "pdfs", "--official", official,
                         "--output", folder / "index.json.gz")
