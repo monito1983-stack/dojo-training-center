@@ -15,5 +15,5 @@ for key,rows in extra['people'].items():
  target.extend(a for a in rows if tuple(a[:4]) not in seen)
 for k,v in extra['matches'].items():
  if k not in base['matches'] or (not base['matches'][k][1] and v[1]):base['matches'][k]=v
-base['coverage']=[old.get(y,dict(year=y,archive_gare=0,checked=0,without_verify_link=[],unresolved_requests=[])) for y in (2023,2024,2025,2026)]
+base['coverage']=[old.get(y,dict(year=y,archive_gare=0,checked=0,without_verify_link=[],unresolved_requests=[])) for y in sorted(old)]
 with open(sys.argv[3],'wb') as f:f.write(gzip.compress(json.dumps(base,separators=(',',':'),ensure_ascii=False).encode(),mtime=0))

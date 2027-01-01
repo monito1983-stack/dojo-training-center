@@ -55,6 +55,65 @@ tr.active td{background:#271c3c}.split div{border-color:#4c3b66}
 .intro-title{color:#fbeaff;text-shadow:-2px 0 14px #00e5f5b0,2px 0 16px #ff35c8b0}
 @keyframes glitch{25%{text-shadow:-4px 1px #ff35c8,4px -1px #00e5f5,0 0 25px #9162ff;transform:translateX(4px)}70%{text-shadow:4px 1px #ff35c8,-4px -1px #00e5f5;transform:translateX(-2px);opacity:.88}}
 @media(max-width:720px){.layout,.detail-panels{grid-template-columns:1fr}.match-list{max-height:230px}.filters label{flex:1 1 120px}.top{letter-spacing:.05em}}@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;scroll-behavior:auto!important}}
+[hidden]{display:none!important}
+#dashboard{padding-bottom:0}
+#individual,#compare{scroll-margin:12px;padding-bottom:16px}
+#tabs{position:sticky;bottom:0;z-index:3;display:flex;gap:6px;padding:8px 0 max(8px,env(safe-area-inset-bottom));background:#090c12f5;border-top:1px solid #46375d}
+#tabs button{flex:1;min-height:48px;color:var(--muted);background:#121420;border:1px solid #302d46;border-radius:6px;font:700 .88rem var(--mono);letter-spacing:.08em}
+#tabs [aria-selected=true]{color:var(--cyan-text);background:linear-gradient(110deg,#0e2830,#1e1634);border-color:#487687;box-shadow:inset 0 -2px var(--cyan)}
+#tabs #tab-compare[aria-selected=true]{color:var(--pink-text);border-color:#874477;box-shadow:inset 0 -2px var(--pink);background:linear-gradient(110deg,#24183a,#34152e)}
+#compare{font-size:1rem;overflow-wrap:anywhere}
+#compare .note,#compare label,#compare .legend{font-size:.875rem;line-height:1.45}
+.duo{display:grid;gap:14px;margin-top:16px}
+.duo>*{--tone:var(--cyan);--light:var(--cyan-text);min-width:0}
+.duo>:nth-child(2){--tone:var(--pink);--light:var(--pink-text)}
+.lookup{display:grid;grid-template-columns:1fr auto;gap:4px 8px;align-items:end}
+.lookup label{color:var(--light);min-width:0;font-weight:650}
+.lookup .note{grid-column:1/-1;margin:0}
+.lookup .utility{color:var(--light);border-color:var(--tone);padding-inline:16px}
+.lookup input{margin-top:5px}
+#compare input,#compare select{display:block;color:var(--text);background:#0b1019;border:1px solid #48425d;border-radius:5px;width:100%;min-width:0;min-height:44px;font:400 1rem system-ui;padding:8px}
+#compare input:focus{outline:2px solid var(--light,var(--violet))}
+#period{align-items:end;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+#period label{min-width:0}
+#period-status{color:var(--amber);font-size:.875rem;margin:10px 0}
+.metric{padding:16px;border-radius:6px;background:#0a101a;border-top:2px solid var(--tone)}
+.metric h3,.metric strong{color:var(--light)}
+.metric strong{display:block;font:800 2rem var(--mono);margin-top:10px}
+.metric dl{display:grid;grid-template-columns:1fr auto;gap:6px;font-size:.9rem;margin:12px 0}
+.metric dt{color:#c3c4d2}
+.metric dd{font:600 .94rem var(--mono);margin:0;text-align:right}
+#pair-chart{width:100%;height:260px;display:block;margin:10px 0;overflow:visible}
+#pair-chart text{font:12px var(--mono);fill:#bac3d4}
+#pair-chart [role=button]{cursor:pointer}
+#pair-chart [role=button]:focus{stroke:white;outline:0}
+#pair-legend,#summary p{margin-top:12px}
+#point{border-left:3px solid var(--violet);padding:10px 12px;background:#0a101a;font-size:.94rem}
+.warning{color:var(--amber);font-size:.9rem}
+.season,.versus{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:.875rem}
+.season h3{grid-column:1/-1;color:var(--violet-text)}
+.season b{display:block;font:700 1.15rem var(--mono);margin:5px 0}
+.season>:nth-child(2),.versus>:nth-child(2){color:var(--cyan-text)}
+.season>:nth-child(3),.versus>:nth-child(3){color:var(--pink-text)}
+.versus{grid-template-columns:repeat(3,minmax(0,1fr));font-variant-numeric:tabular-nums}
+.versus>:first-child{grid-column:1/-1}
+.versus small{display:block;color:var(--muted);font-size:.8125rem}
+#common{max-height:430px;overflow:auto}
+.match strong,.detail-top,.filters label{min-width:0;overflow-wrap:anywhere}
+@media(min-width:660px){
+ .duo{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .season{grid-template-columns:90px 1fr 1fr}
+ .season h3,.versus>:first-child{grid-column:auto}
+ .versus{grid-template-columns:2fr 1fr 1fr .65fr}
+ #period{grid-template-columns:repeat(4,minmax(0,1fr)) auto}
+}
+@media(max-width:480px){
+ #period label:nth-child(-n+2){grid-column:1/-1}
+ #period input{font-size:.88rem}
+ .filters select{width:100%;min-width:0}
+ .filters label{grid-template-columns:minmax(0,1fr)}
+ .detail-score{font-size:1.7rem}
+}
 </style>
 </head>
 <body>
@@ -66,6 +125,7 @@ tr.active td{background:#271c3c}.split div{border-color:#4c3b66}
 <main class="shell" id="dashboard">
 <header class="top"><span class="brand">DOJO TRAINING CENTER</span><button class="utility" id="intro-setting" aria-pressed="true">Intro attiva</button></header>
 <section class="hero"><span class="eyebrow" id="sync-seasons">FITDS · BETA</span><h1>Performance<br><span>Analytics</span></h1><p><strong id="athlete"></strong> · Gare confermate nei Verify · date di gara o di stampa del report</p></section>
+<div id="individual" role="tabpanel" aria-labelledby="tab-single">
 <section class="panel" aria-labelledby="sync-title">
 <h2 id="sync-title">Sincronizza FITDS</h2>
 <p class="note">Cerca per nome e cognome nei Verify pubblici. La ricerca usa l’indice condiviso delle gare già acquisite.</p>
@@ -78,8 +138,8 @@ tr.active td{background:#271c3c}.split div{border-color:#4c3b66}
 <p id="sync-updated" class="note"></p>
 <p class="note">La corrispondenza usa il nome completo. In caso di omonimia, verifica il Verify e la divisione.</p>
 </section>
-<div class="totals" aria-label="Copertura dati"><div><b id="match-count"></b><span>gare confermate</span></div><div><b id="stage-count"></b><span>stage estratti</span></div><div><b id="official-count"></b><span>benchmark ufficiali</span></div></div>
-<div class="filters"><label>Stagione<select id="year"><option value="">Tutte le stagioni</option></select></label><label>Divisione<select id="division"><option value="">Tutte le divisioni</option></select></label><label>Indicatore<select id="indicator"><option value="official">Benchmark ufficiale</option><option value="observed">Media stage dal Verify</option></select></label></div>
+<div class="totals" aria-label="Copertura dati"><div><b id="match-count"></b><span>gare confermate</span></div><div><b id="stage-count"></b><span>stage estratti</span></div><div><b id="official-count"></b><span>Benchmark 100</span></div></div>
+<div class="filters"><label>Stagione<select id="year"><option value="">Tutte le stagioni</option></select></label><label>Divisione<select id="division"><option value="">Tutte le divisioni</option></select></label><label>Indicatore<select id="indicator"><option value="official">DOJO Benchmark 100</option><option value="observed">Media stage dal Verify</option></select></label></div>
 <section class="layout">
  <section class="panel"><h2>Progressione</h2><p class="note" id="chart-mode"></p><svg id="graph" role="group" aria-label="Grafico interattivo della progressione" viewBox="0 0 600 250"></svg><div class="legend" id="legend" aria-label="Colori delle divisioni"></div><div class="chart-key" aria-label="Simboli del grafico"><span>Risultato gara</span><span>Andamento nella divisione</span><span>Riferimento 100%</span></div><div id="trend"></div></section>
  <section class="panel"><h2>Gare</h2><p class="note" id="coverage"></p><div class="match-list" id="match-list"></div></section>
@@ -90,41 +150,57 @@ tr.active td{background:#271c3c}.split div{border-color:#4c3b66}
  <section class="panel"><h2>Distribuzione colpi</h2><div class="stack" id="hit-bars" aria-hidden="true"></div><div class="hitlabels" id="hit-labels"></div><h3 style="margin-top:18px">Short · Medium · Long</h3><div class="split" id="classes"></div><p class="note" id="class-note"></p></section></div>
  <section class="panel"><h2>Dettaglio stage</h2><p class="note">Punti e penalità come riportati nel Verify. Il trattino indica un dato assente.</p><div tabindex="0" role="region" aria-label="Tabella scorrevole dei risultati" class="tableview"><table><thead><tr><th>Stage</th><th>Tempo</th><th>Punti</th><th>HF</th><th>A</th><th>C</th><th>D</th><th>MI</th><th>NS</th><th>PE</th><th>Ded.</th><th>OT</th><th>Fonte</th></tr></thead><tbody id="stage-table"></tbody></table></div></section>
 </section>
+</div>
+<section id="compare" role="tabpanel" aria-labelledby="tab-compare" hidden>
+ <section class="panel">
+  <h2>Confronto atleti</h2>
+  <p class="note">Cerca per nome e cognome completi, in qualsiasi ordine. Se il Verify riporta un codice IT per gli omonimi, includilo nella ricerca.</p>
+  <div class="duo" id="searches"></div>
+ </section>
+ <div id="compare-data" hidden>
+  <div id="period" class="filters">
+   <label>Stagione<select id="season"><option value="">Tutte le stagioni</option></select></label>
+   <label>Divisione<select id="discipline"><option value="">Tutte le divisioni</option></select></label>
+   <label>Dal<input id="from" type="date"></label><label>Al<input id="to" type="date"></label>
+   <button id="reset-period" class="utility">Azzera filtri</button>
+  </div>
+  <p id="period-status" role="status"></p>
+  <div id="compare-results">
+   <section class="panel">
+    <h2>Benchmark 100</h2><div class="duo" id="metrics"></div>
+    <p class="note">Media delle gare calcolabili. Variazione in punti percentuali (pp) fra prima e ultima data, con media giornaliera in caso di più gare. Una deviazione standard più bassa indica maggiore regolarità.</p>
+   </section>
+   <section class="panel" id="progress">
+    <h2>Progressione</h2>
+    <div class="legend" id="pair-legend"></div>
+    <svg id="pair-chart" role="group" aria-label="Benchmark dei due atleti per data di fine gara"></svg>
+    <div id="point" aria-live="polite"></div>
+    <select id="pick-point" style="margin-top:10px" aria-label="Seleziona un risultato del grafico"><option value="">Esplora tutte le gare del grafico</option></select>
+    <p class="note">Asse temporale basato sulla data di fine gara FITDS. Le linee collegano risultati della stessa divisione. Seleziona un punto per leggere la gara.</p>
+   </section>
+   <section class="panel"><h2>Lettura del confronto</h2><div id="summary"></div>
+    <p class="note">Il Benchmark misura il rendimento relativo al miglior HF della divisione per stage. Non misura il talento assoluto.</p>
+   </section>
+   <section class="panel"><h2>Per stagione</h2><div id="seasons"></div></section>
+   <section class="panel"><h2>Gare in comune</h2><p class="note" id="common-note"></p><div id="common"></div></section>
+  </div>
+ </div>
+</section>
+<nav id="tabs" role="tablist" aria-label="Performance Analytics">
+ <button id="tab-single" role="tab" aria-selected="true" aria-controls="individual">ATLETA</button>
+ <button id="tab-compare" role="tab" aria-selected="false" aria-controls="compare" tabindex="-1">CONFRONTO</button>
+</nav>
 </main>
 <script type="application/json" id="dataset">{"athlete_query":"","coverage":[],"confirmed_verify":[]}</script>
+<script src="benchmark.js"></script>
 <script>
 'use strict';
 const byId=id=>document.getElementById(id);
 const fmt=(n,d=2)=>Number.isFinite(n)?n.toLocaleString('it-IT',{minimumFractionDigits:d,maximumFractionDigits:d}):'—';
 const pct=n=>Number.isFinite(n)?fmt(n)+'%':'—';
 const dateLabel=s=>s?new Intl.DateTimeFormat('it-IT',{dateStyle:'medium',timeZone:'UTC'}).format(new Date(s+'T00:00:00Z')):'Data non verificata';
-const divisions={SO:'Standard Optics',PO:'Production Optics',OP:'Optics',C:'Classic',O:'Open',S:'Standard',P:'Production',R:'Revolver',ND:'Divisione non indicata'};
-const colors={SO:'#00E5F5',PO:'#FF35C8',OP:'#9162FF',C:'#ff91e1',O:'#c6adff',S:'#7ff6ff'};
-const isNum=Number.isFinite;
-const stageClass=s=>{
- const points=s.official?.maxPoints;
- if(!Number.isInteger(points)||points<5||points>160||points%5) return null;
- return points<=60?'Short':points<=120?'Medium':'Long';
-};
-function normalize(report){
- if(!report||!Array.isArray(report.confirmed_verify)) throw new TypeError('Report FITDS non valido');
- return report.confirmed_verify.flatMap(match=>{
-  const [entry]=match.stage_results||[];
-  if(!entry||match.stage_results.length!==1) return [];
-  const stages=entry.stages.map(s=>{
-   const official=s.official;
-   const observed=s.verify_benchmark?.percent;
-   const ratio=official?.bestHf>0&&isNum(s.metrics.hit_factor)?(isNum(official.officialPoints)&&official.maxPoints>0?100*official.officialPoints/official.maxPoints:100*s.metrics.hit_factor/official.bestHf):null;
-   return {...s,ratio:ratio??observed??null,category:stageClass(s),source:ratio===null?'observed':'official'};
-  });
-  const comparable=entry.status==='complete'&&stages.length>0;
-  const allOfficial=comparable&&stages.every(s=>s.source==='official'&&s.official?.maxPoints>0&&isNum(s.official.officialPoints)&&isNum(s.ratio));
-  const score=allOfficial?100*stages.reduce((sum,s)=>sum+s.official.officialPoints,0)/stages.reduce((sum,s)=>sum+s.official.maxPoints,0):null;
-  const observed=stages.filter(s=>isNum(s.verify_benchmark?.percent));
-  const unweighted=observed.length?observed.reduce((sum,s)=>sum+s.verify_benchmark.percent,0)/observed.length:null;
-  return [{...match,entry,stages,score,unweighted,division:entry.division}];
- }).sort((a,b)=>(a.date||a.year+'-99').localeCompare(b.date||b.year+'-99')||a.match_id-b.match_id);
-}
+const divisions={SO:'Standard Optics',PO:'Production Optics',OP:'Optics',C:'Classic',O:'Open',S:'Standard',P:'Production',R:'Revolver',PC:'PCC',PI:'PC Optic',PCI:'PCC Iron',PCO:'PCC Optics',MRO:'Mini Rifle Open',ND:'Divisione non indicata'};
+const colors={SO:'#00E5F5',PO:'#FF35C8',OP:'#9162FF',C:'#ff91e1',O:'#c6adff',S:'#7ff6ff',P:'#ffd982',PC:'#93b5ff',PCO:'#fa85a2',PI:'#73ebcd',PCI:'#e6abff',R:'#ffa475'};
 let dataset=JSON.parse(byId('dataset').textContent), matches=normalize(dataset), active=null, activeStage=null;
 function add(tag, text, part, css){
  const el=document.createElement(tag);if(text!=null)el.textContent=text;if(css)el.className=css;if(part)part.append(el);return el;
@@ -158,19 +234,31 @@ function drawChart(list){
  const observedMode=byId('indicator').value==='observed';
  const value=m=>observedMode?m.unweighted:m.score;
  byId('chart-mode').textContent=observedMode?'Media non ponderata dei confronti stage dal Verify. Serie separate per divisione.':'Benchmark ponderato con riferimenti ufficiali. Serie separate per divisione.';
+ const info=stats(list);
+ if (list.length) {
+  byId('chart-mode').textContent+=' Benchmark 100 · '+info.count+'/'+info.total+' gare ('+pct(info.coverage)+').';
+  if(info.reasons.length) byId('chart-mode').textContent+=' Esclusioni per '+info.reasons.join(', ')+'.';
+ }
  const dated=list.filter(m=>m.date&&isNum(value(m)));
- if(!dated.length){graph.append(svg('text',{x:300,y:120,'text-anchor':'middle',fill:'#a6b0c1'},'Nessun risultato tracciabile per questo indicatore'));return;}
+ graph.style.display=dated.length?'block':'none';
+ if(!dated.length){
+  add('p',!list.length?'Cerca un atleta o modifica i filtri.':list.some(m=>isNum(value(m)))?'Manca una data valida per il grafico.':observedMode?'Nessun confronto Verify disponibile.':'Benchmark non calcolabile per le gare selezionate.',trend,'empty');
+  return;
+ }
  const floor=Math.max(0,Math.floor((Math.min(...dated.map(value))-5)/10)*10);
  const times=dated.map(m=>Date.parse(m.date)), min=Math.min(...times), max=Math.max(...times);
- const x=m=>min===max?310:50+520*(Date.parse(m.date)-min)/(max-min);
+ const width=Math.max(270,graph.clientWidth);
+ graph.setAttribute('viewBox','0 0 '+width+' 250');
+ const x=m=>min===max?width/2:50+(width-68)*(Date.parse(m.date)-min)/(max-min);
  const y=m=>205-170*(value(m)-floor)/(100-floor);
  for(let i=0;i<5;i++){
   const ordinate=35+i*42.5;
-  graph.append(svg('line',{x1:47,x2:570,y1:ordinate,y2:ordinate,stroke:i===0?'#00E5F5':'#3e354e','stroke-opacity':i===0?.52:1,'stroke-dasharray':i===0?'5 5':'none'}));
+  graph.append(svg('line',{x1:47,x2:width-18,y1:ordinate,y2:ordinate,stroke:i===0?'#00E5F5':'#3e354e','stroke-opacity':i===0?.52:1,'stroke-dasharray':i===0?'5 5':'none'}));
   graph.append(svg('text',{x:39,y:ordinate+4,'text-anchor':'end',fill:'#a6b0c1','font-size':13},fmt(100-(100-floor)*i/4,0)+'%'));
  }
+ if(min===max)graph.append(svg('text',{x:width/2,y:232,'text-anchor':'middle',fill:'#a6b0c1','font-size':13},dateLabel(dated[0].date)));
  const axisDates=[dated[0],dated.at(-1)];
- if(axisDates[0]!==axisDates[1]) for(const [index,m] of axisDates.entries()){
+ if(min!==max) for(const [index,m] of axisDates.entries()){
   graph.append(svg('text',{x:x(m),y:232,'text-anchor':index?'end':'start',fill:'#a6b0c1','font-size':13},dateLabel(m.date)));
  }
  for(const code of [...new Set(dated.map(m=>m.division))]){
@@ -195,7 +283,7 @@ function drawStage(){
  const stage=active.stages.find(s=>s.stage===activeStage);
  if(!stage){byId('stage-read').textContent='Nessun dato stage disponibile.';return;}
  const m=stage.metrics;
- byId('stage-read').textContent='Stage '+stage.stage+' · '+fmt(m.time_seconds)+' s · '+fmt(m.hit_factor,4)+' HF · '+fmt(m.points,0)+' punti · '+pct(stage.ratio)+(stage.source==='official'?' ufficiale':' dal Verify');
+ byId('stage-read').textContent='Stage '+stage.stage+' · '+fmt(m.time_seconds)+' s · '+fmt(m.hit_factor,4)+' HF · '+fmt(m.points,0)+' punti · '+pct(stage.ratio)+(stage.source==='official'?' · HF di riferimento '+fmt(stage.official.bestHf,4)+' · massimo '+fmt(stage.official.maxPoints,0)+' pt':(isNum(stage.ratio)?' dal Verify':'')+' · '+stage.issue);
  for(const b of byId('stages').children)b.setAttribute('aria-pressed',String(b.dataset.stage===stage.stage));
  for(const tr of byId('stage-table').children)tr.classList.toggle('active',tr.dataset.stage===stage.stage);
 }
@@ -204,13 +292,15 @@ function drawDetail(){
  byId('detail').hidden=!m;if(!m)return;
  byId('match-title').textContent=m.title||'Gara FITDS '+m.match_id;
  const meta=byId('match-meta');meta.replaceChildren();
- add('span',dateLabel(m.date)+' · '+(divisions[m.division]||m.division),meta,'note');
+ add('span',(m.matchDate?'Fine gara · ':'Data report · ')+dateLabel(m.date)+' · '+(divisions[m.division]||m.division),meta,'note');
  if(m.verify_url?.startsWith('https://mare2.fitds.it/'))add('a','Verify PDF',meta).href=m.verify_url+(m.verify_pages?.[0]?'#page='+m.verify_pages[0]:'');
  if(m.ranking_url?.startsWith('https://mare2.fitds.it/'))add('a','Classifica FITDS',meta).href=m.ranking_url;
+ if(isNum(m.division_count))add('span',m.division_count+' concorrenti con Verify completo nella divisione',meta,'note');
  add('span',m.entry.status==='complete'?'Stage completi':'Estrazione incompleta',meta,'pill');
  byId('match-score').textContent=pct(m.score);
- byId('match-score-label').textContent=isNum(m.score)?'Benchmark 100 · ufficiale e ponderato':
-  isNum(m.unweighted)?'Ponderato non disponibile · media stage Verify '+pct(m.unweighted)+' (non ponderata)':'Benchmark non disponibile';
+ byId('match-score-label').textContent=isNum(m.score)?'Benchmark 100 · ponderato su riferimenti ufficiali.':
+  'Benchmark non calcolabile · '+m.reasons.join(', ')+'.'+(isNum(m.unweighted)?' Media stage Verify '+pct(m.unweighted)+' (non ponderata).':'');
+ byId('match-score-label').textContent+=' Copertura stage '+(m.stageCount?m.validCount+'/'+m.stageCount+' ('+pct(coverage(m.validCount,m.stageCount))+')':'non determinabile.');
  const official=m.stages.filter(s=>s.source==='official'&&isNum(s.ratio));
  const observed=m.stages.filter(s=>s.source==='observed'&&isNum(s.ratio));
  const comparable=official.length===m.stages.length?official:observed.length===m.stages.length?observed:[];
@@ -257,8 +347,8 @@ function draw(){
   const b=add('button',null,choices,'match');b.type='button';b.setAttribute('aria-pressed',String(m===active));b.onclick=()=>selectMatch(m);
   const label=add('span',null,b);
   add('strong',m.title||'Gara FITDS '+m.match_id,label);
-  add('small',dateLabel(m.date)+' · '+(divisions[m.division]||m.division)+(isNum(m.score)?' · ufficiale':' · Verify'),label);
-  add('b',pct(m.score),b);
+  add('small',dateLabel(m.date)+' · '+(divisions[m.division]||m.division)+(byId('indicator').value!=='observed'&&isNum(m.score)?' · ufficiale':' · Verify'),label);
+  add('b',pct(byId('indicator').value==='observed'?m.unweighted:m.score),b);
  }
  drawDetail();
 }
@@ -267,6 +357,11 @@ byId('year').onchange=draw;byId('division').onchange=draw;byId('indicator').onch
 function loadFITDSReport(report){matches=normalize(report);dataset=report;active=null;setupFilters();draw();}
 window.loadFITDSReport=loadFITDSReport;
 setupFilters();draw();
+let graphWidth=0;
+new ResizeObserver(([entry])=>{
+ const width=entry.contentRect.width;
+ if(width && width!==graphWidth){graphWidth=width;drawChart(filtered());}
+}).observe(byId('graph'));
 const coverageText=rows=>rows.map(y=>!y.archive_gare?y.year+' · archivio non ancora verificato':y.year+' · '+y.checked+'/'+y.archive_gare+' gare con Verify letti · '+y.without_verify_link.length+' senza link · '+y.unresolved_requests.length+' da completare'+(y.archive_complete===false?' · paginazione parziale':'')).join(' | ');
 fetch('/api/coverage').then(r=>r.ok?r.json():Promise.reject()).then(r=>{
  byId('sync-coverage').textContent=coverageText(r.coverage);
@@ -294,7 +389,7 @@ byId('sync-form').onsubmit=async event=>{
   const data=await response.json();
   if(!response.ok)throw new Error(data.error);
   if(sequence!==searchSequence)return;
-  byId('indicator').value=normalize(data).some(m=>isNum(m.score))?'official':'observed';
+  byId('indicator').value='official';
   loadFITDSReport(data);
   byId('sync-coverage').textContent=coverageText(data.coverage);
   const count=data.confirmed_verify.length;
@@ -350,5 +445,6 @@ if(introOn&&!reduced.matches){
  }
 }
 </script>
+<script src="comparison.js"></script>
 </body>
 </html>

@@ -8,7 +8,7 @@ from pathlib import Path
 
 from pypdf import PdfReader
 from fitds_verify_metrics import (COMPETITOR, SCHEMAS, competitor_reports, name_key,
-                                  parse_competitors, stage_metrics)
+                                  division_code, parse_competitors, stage_code, stage_metrics)
 
 MONTHS = dict(zip("gen feb mar apr mag giu lug ago set ott nov dic".split(), range(1,13)))
 
@@ -19,7 +19,7 @@ def by_stage(reader):
         for line in (page.extract_text(extraction_mode="layout") or "").splitlines():
             h=re.search(r"Scores For Stage (\d+[A-Z]?)",line,re.I)
             if h:
-                stage=h[1].lstrip("0");continue
+                stage=stage_code(h[1]);continue
             if stage is None:continue
             m=re.fullmatch(r"\s*(\d+)\s+(.+?)\s{2,}(\d+(?:\s+\d+){5,6})\s+([\d.,]+)\s*",line)
             if not m or "," not in m[2]:continue
@@ -46,7 +46,7 @@ def legacy_competitors(reader):
             header = COMPETITOR.match(line)
             if header:
                 number, name, division = header.groups()
-                key = (number, name_key(name), division.upper())
+                key = (number, name_key(name), division_code(division))
                 current = people.setdefault(key, {
                     "competitor_number": number, "division": key[2],
                     "stages": {}, "unparsed_stages": set(),
@@ -63,7 +63,7 @@ def legacy_competitors(reader):
             row = re.fullmatch(r"\s*(\d+[A-Z]?)\s+(-?\d+(?:[.,]\d+)?(?:\s+-?\d+(?:[.,]\d+)?)*)\s*", line)
             if heading is None or row is None:
                 continue
-            stage = row[1].upper()
+            stage = stage_code(row[1])
             fields, positions = heading
             values = [None] * len(fields)
             for cell in re.finditer(r"\S+", row[2]):
@@ -133,12 +133,23 @@ def main():
     args=p.parse_args()
     schedule=json.loads(args.manifest.read_text())
     known=json.loads(args.official.read_text())["confirmed_verify"]
-    confirmed={m["match_id"]:m for m in known}
+    confirmed={int(m["match_id"]):m for m in known}
+    references = {}
+    for match in known:
+        for entry in match.get("stage_results", []):
+            for stage in entry.get("stages", []):
+                ref = stage.get("official")
+                if not ref:
+                    continue
+                key = (int(match["match_id"]), division_code(entry["division"]), stage_code(stage["stage"]))
+                pair = (ref.get("bestHf"), ref.get("maxPoints"), ref.get("source"))
+                if references.setdefault(key, pair) != pair:
+                    raise ValueError(f"Conflicting official stage reference {key}")
     indexed={};matches={}; people={}
-    cache=args.pdfs.parent/"parse-cache";cache.mkdir(exist_ok=True)
+    cache=args.pdfs.parent/"parse-cache-v2";cache.mkdir(exist_ok=True)
     with concurrent.futures.ProcessPoolExecutor(max_workers=4) as pool:
         indexed=dict(pool.map(load_pdf,((path,cache) for path in sorted(args.pdfs.glob("*.pdf")))))
-    counts={str(y):{"year":y,"archive_gare":0,"checked":0,"without_verify_link":[],"unresolved_requests":[]} for y in (2023,2024,2025,2026)}
+    counts={str(y):{"year":y,"archive_gare":0,"checked":0,"without_verify_link":[],"unresolved_requests":[]} for y in sorted({m["year"] for m in schedule})}
     for m in schedule:
         i=m["id"]; meta=counts[str(m["year"])];meta["archive_gare"]+=1
         docs=[indexed.get(f"{i}-{j}") for j in range(len(m["urls"]))]
@@ -162,16 +173,10 @@ def main():
                 for s in a["stages"]:
                     v=s["metrics"];q=v["penalties"];b=s["verify_benchmark"]
                     official=None
-                    if reference:
-                        ref=reference["stage_results"][0]
-                        ref_stage=next((x for x in ref["stages"] if x["stage"]==s["stage"]),None)
-                        if ref["division"]==a["division"] and ref_stage and ref_stage.get("official"):
-                            o=ref_stage["official"]
-                            # Same official division-stage denominator. Published rounded HF may differ slightly.
-                            if v["hit_factor"]<=o["bestHf"]:
-                                official=[o["bestHf"],o["maxPoints"],v["hit_factor"]/o["bestHf"]*o["maxPoints"],o["source"]]
-                            if key=="ioppolo jacopo" and a["competitor_number"]==ref["competitor_number"]:
-                                official=[o["bestHf"],o["maxPoints"],o["officialPoints"],o["source"]]
+                    ref = references.get((int(i), division_code(a["division"]), stage_code(s["stage"])))
+                    hf = v.get("hit_factor")
+                    if ref and hf is not None and ref[0] and ref[1] and 0 <= hf <= ref[0] and ref[1] > 0:
+                        official = [ref[0], ref[1], hf / ref[0] * ref[1], ref[2]]
                     rows.append([s["stage"],s["pdf_page"],v["hit_factor"],v["time_seconds"],v["points"],v["alpha"],v["charlie"],v["delta"],
                         q["miss"],q["no_shoot"],q["procedural"],q["deduction"],q["overtime"],b["percent"],official])
                 people.setdefault(key,[]).append([i,j,a["competitor_number"],a["division"],a["status"],rows])

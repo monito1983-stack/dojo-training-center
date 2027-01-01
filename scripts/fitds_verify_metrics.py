@@ -3,7 +3,7 @@ import re
 import unicodedata
 
 COMPETITOR = re.compile(
-    r"^\s*(\d+)\s+(.+?)\s+DIV:\s*(\S+)\s+CLASS:", re.I
+    r"^\s*(\d+)\s+(.+?)\s+DIV:\s*(.+?)\s+CLASS:", re.I
 )
 STAGE = re.compile(r"^\s*Stage\s+(\d+[A-Z]?)\s+(.*?)\s*$", re.I)
 SCHEMAS = {
@@ -16,6 +16,26 @@ SCHEMAS = {
 }
 DECIMAL_FIELDS = {"hit_factor", "time_seconds"}
 PENALTIES = {"deduction", "miss", "no_shoot", "procedural", "overtime"}
+
+
+DIVISIONS = {
+    "CLASSIC": "C", "OPEN": "O", "OPTICS": "OP", "PRODUCTION OPTICS": "PO",
+    "STANDARD OPTICS": "SO", "PRODUCTION": "P", "STANDARD": "S", "REVOLVER": "R",
+    "PC OPTIC": "PI", "PCC": "PC", "PCC IRON": "PCI", "PC IRON": "PCI",
+    "PC OPTICS": "PCO", "PCC OPTICS": "PCO", "PISTOL CALIBER CARBINE OPTICS": "PCO",
+    "MINIRIFLE OPEN": "MRO", "MINI RIFLE OPEN": "MRO",
+}
+
+
+def division_code(label):
+    label = " ".join((label or "").upper().replace("-", " ").split())
+    if not label or ":" in label or label in ("N/D", "N.D.", "UNKNOWN"):
+        return "ND"
+    return DIVISIONS.get(label, label)
+
+
+def stage_code(value):
+    return str(value).strip().upper().lstrip("0") or "0"
 
 
 def name_key(name):
@@ -63,19 +83,19 @@ def parse_competitors(pages):
             division_line=re.match(r"^\s*Division\s+(.+?)\s+Class\b",line,re.I)
             if pending and division_line:
                 number,name=pending
-                divisions={"classic":"C","open":"O","optics":"OP","production optics":"PO","standard optics":"SO","production":"P","standard":"S","revolver":"R","pcc":"PCC"}
                 label=division_line[1].strip()
-                key=(number,name_key(name),divisions.get(label.lower(),label.upper()))
+                key=(number,name_key(name),division_code(label))
                 current=competitors.setdefault(key,{"competitor_number":number,"division":key[2],"stages":{},"unparsed_stages":set()})
                 pending=None
                 continue
             header = COMPETITOR.match(line)
             if header:
                 ess=False
+                pending=None
                 number, name, division = header.groups()
-                key = (number, name_key(name), division.upper())
+                key = (number, name_key(name), division_code(division))
                 current = competitors.setdefault(key, {
-                    "competitor_number": number, "division": division.upper(),
+                    "competitor_number": number, "division": division_code(division),
                     "stages": {}, "unparsed_stages": set(),
                 })
                 fields = None
@@ -90,7 +110,7 @@ def parse_competitors(pages):
             if not stage:
                 continue
             stage_id, values = stage.groups()
-            stage_id = stage_id.upper()
+            stage_id = stage_code(stage_id)
             result = stage_metrics(fields, values.split())
             rows = current["stages"]
             if result is None or (stage_id in rows and
@@ -113,7 +133,7 @@ def competitor_reports(competitors, wanted=None):
         stages = groups.setdefault(division, {})
         for stage, row in competitor["stages"].items():
             stats = stages.setdefault(stage, [0, 0])
-            if stage not in competitor["unparsed_stages"]:
+            if division != "ND" and stage not in competitor["unparsed_stages"] and row["metrics"]["hit_factor"] is not None:
                 stats[0] = max(stats[0], row["metrics"]["hit_factor"])
                 stats[1] += 1
     for (_, name, division), competitor in competitors.items():
@@ -125,7 +145,8 @@ def competitor_reports(competitors, wanted=None):
             stage_id = row["stage"]
             best, count = groups[division][stage_id]
             valid = (count > 1 and best > 0
-                     and stage_id not in competitor["unparsed_stages"])
+                     and stage_id not in competitor["unparsed_stages"]
+                     and row["metrics"]["hit_factor"] is not None)
             row["verify_benchmark"] = {
                 "best_observed_hit_factor": best if valid else None,
                 "percent": round(100 * row["metrics"]["hit_factor"] / best, 4)

@@ -10,8 +10,11 @@ root=Path(sys.argv[1])
 manifest=json.loads((root/"manifest.json").read_text())
 last=0.0
 for m in manifest:
- for i,url in enumerate(m['urls']):
-  out=root/'pdfs'/f'{m["id"]}-{i}.pdf'
+ tasks = [(url, root/'pdfs'/f'{m["id"]}-{i}.pdf') for i,url in enumerate(m['urls'])]
+ stage = root/'stage'/f'{m["id"]}.pdf'
+ if '--stage' in sys.argv and m.get('stage_url') and stage.with_suffix('.html').exists():
+  tasks.append((m['stage_url'], stage))
+ for url,out in tasks:
   if out.exists(): continue
   if urlparse(url).scheme!='https' or urlparse(url).hostname!='mare2.fitds.it': continue
   time.sleep(max(0,2-(time.monotonic()-last)))
@@ -22,6 +25,7 @@ for m in manifest:
     data=r.read(15_000_001)
     if len(data)>15_000_000 or not data.startswith(b'%PDF'): raise ValueError('unexpected PDF response')
    out.write_bytes(data)
+   if out == stage:stage.with_suffix('.url').write_text(url)
   except HTTPError as e:
    print(m['id'],e.code,flush=True)
    if e.code in (401,403,429,503):
